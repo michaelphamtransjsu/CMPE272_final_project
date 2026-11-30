@@ -1,0 +1,40 @@
+{
+  "events": [
+    {
+      "event_id": "EVT-0401",
+      "run_id": "RUN-1045",
+      "unit_id": "CT-010",
+      "environment": "lab-a",
+      "reported_at": "2026-11-28T18:06:00Z",
+      "received_at": "2026-11-28T18:06:03Z",
+      "reported_status": "queued",
+      "step": "boot_check",
+      "progress_pct": 0,
+      "error_code": null
+    },
+    {
+      "event_id": "EVT-0402",
+      "run_id": "RUN-1045",
+      "unit_id": "CT-010",
+      "environment": "lab-a",
+      "reported_at": "2026-11-28T18:07:00Z",
+      "received_at": "2026-11-28T18:07:03Z",
+      "reported_status": "running",
+      "step": "memory_check",
+      "progress_pct": 40,
+      "error_code": null
+    },
+    {
+      "event_id": "EVT-0403",
+      "run_id": "RUN-1045",
+      "unit_id": "CT-010",
+      "environment": "lab-a",
+      "reported_at": "2026-11-28T18:11:00Z",
+      "received_at": "2026-11-28T18:11:03Z",
+      "reported_status": "failed",
+      "step": "memory_check",
+      "progress_pct": 40,
+      "error_code": "MEM_TIMEOUT"
+    }
+  ]
+}

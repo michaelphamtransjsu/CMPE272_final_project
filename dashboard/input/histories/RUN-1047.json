@@ -1,0 +1,28 @@
+{
+  "events": [
+    {
+      "event_id": "EVT-0601",
+      "run_id": "RUN-1047",
+      "unit_id": "CT-012",
+      "environment": "lab-a",
+      "reported_at": "2026-11-28T18:10:00Z",
+      "received_at": "2026-11-28T18:10:03Z",
+      "reported_status": "running",
+      "step": "boot_check",
+      "progress_pct": 10,
+      "error_code": null
+    },
+    {
+      "event_id": "EVT-0602",
+      "run_id": "RUN-1047",
+      "unit_id": "CT-012",
+      "environment": "lab-a",
+      "reported_at": "2026-11-28T18:22:00Z",
+      "received_at": "2026-11-28T18:22:03Z",
+      "reported_status": "passed",
+      "step": "final_check",
+      "progress_pct": 100,
+      "error_code": null
+    }
+  ]
+}

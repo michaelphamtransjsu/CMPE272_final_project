@@ -1,0 +1,8 @@
+{
+  "pass_rate_pct": 75,
+  "average_duration_seconds": 465.0,
+  "average_upload_delay_seconds": 3,
+  "failure_counts_by_code": {
+    "MEM_TIMEOUT": 1
+  }
+}
