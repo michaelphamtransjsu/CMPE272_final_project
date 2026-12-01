@@ -1,0 +1,20 @@
+{
+  "alerts": [
+    {
+      "alert_id": "ALT-aedbc75524d0a30e76cf70311f63700bb86d875d624b17ec877d4eb4962c1d97",
+      "run_id": "RUN-1044",
+      "reason": "missing_update",
+      "opened_at": "2026-11-28T18:15:03Z",
+      "resolved_at": null
+    },
+    {
+      "alert_id": "ALT-cbd6881ea75757a98ea26a84a3cad7c460dbdf1bc0ef94a494e15e1dea177279",
+      "run_id": "RUN-1042",
+      "reason": "test_failed",
+      "opened_at": "2026-11-28T18:03:03Z",
+      "resolved_at": null,
+      "step": "memory_check",
+      "error_code": "MEMORY_CHECK_FAILED"
+    }
+  ]
+}

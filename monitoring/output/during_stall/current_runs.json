@@ -1,0 +1,31 @@
+{
+  "runs": [
+    {
+      "unit_id": "CT-007",
+      "run_id": "RUN-1042",
+      "state": "failed",
+      "step": "memory_check",
+      "last_reported_at": "2026-11-28T18:03:00Z",
+      "last_received_at": "2026-11-28T18:03:03Z",
+      "last_event_id": "EVT-003"
+    },
+    {
+      "unit_id": "CT-007",
+      "run_id": "RUN-1043",
+      "state": "passed",
+      "step": "final_verify",
+      "last_reported_at": "2026-11-28T18:06:00Z",
+      "last_received_at": "2026-11-28T18:06:03Z",
+      "last_event_id": "EVT-006"
+    },
+    {
+      "unit_id": "CT-008",
+      "run_id": "RUN-1044",
+      "state": "stalled",
+      "step": "network_check",
+      "last_reported_at": "2026-11-28T18:05:00Z",
+      "last_received_at": "2026-11-28T18:05:03Z",
+      "last_event_id": "EVT-005"
+    }
+  ]
+}

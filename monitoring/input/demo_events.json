@@ -1,0 +1,76 @@
+[
+  {
+    "event_id": "EVT-002",
+    "run_id": "RUN-1042",
+    "unit_id": "CT-007",
+    "environment": "lab-a",
+    "reported_at": "2026-11-28T18:02:00Z",
+    "reported_status": "running",
+    "step": "memory_check",
+    "progress_pct": 40,
+    "error_code": null,
+    "received_at": "2026-11-28T18:02:03Z"
+  },
+  {
+    "event_id": "EVT-003",
+    "run_id": "RUN-1042",
+    "unit_id": "CT-007",
+    "environment": "lab-a",
+    "reported_at": "2026-11-28T18:03:00Z",
+    "reported_status": "failed",
+    "step": "memory_check",
+    "progress_pct": 55,
+    "error_code": "MEMORY_CHECK_FAILED",
+    "received_at": "2026-11-28T18:03:03Z"
+  },
+  {
+    "event_id": "EVT-004",
+    "run_id": "RUN-1043",
+    "unit_id": "CT-007",
+    "environment": "lab-a",
+    "reported_at": "2026-11-28T18:04:00Z",
+    "reported_status": "running",
+    "step": "memory_check",
+    "progress_pct": 40,
+    "error_code": null,
+    "received_at": "2026-11-28T18:04:03Z"
+  },
+  {
+    "event_id": "EVT-005",
+    "run_id": "RUN-1044",
+    "unit_id": "CT-008",
+    "environment": "lab-a",
+    "reported_at": "2026-11-28T18:05:00Z",
+    "reported_status": "running",
+    "step": "network_check",
+    "progress_pct": 30,
+    "error_code": null,
+    "received_at": "2026-11-28T18:05:03Z"
+  },
+  {
+    "event_id": "EVT-006",
+    "run_id": "RUN-1043",
+    "unit_id": "CT-007",
+    "environment": "lab-a",
+    "reported_at": "2026-11-28T18:06:00Z",
+    "reported_status": "passed",
+    "step": "final_verify",
+    "progress_pct": 100,
+    "error_code": null,
+    "received_at": "2026-11-28T18:06:03Z"
+  },
+  {"check_at": "2026-11-28T18:15:03Z"},
+  {"check_at": "2026-11-28T18:16:00Z", "snapshot": "during_stall"},
+  {
+    "event_id": "EVT-007",
+    "run_id": "RUN-1044",
+    "unit_id": "CT-008",
+    "environment": "lab-a",
+    "reported_at": "2026-11-28T18:17:00Z",
+    "reported_status": "running",
+    "step": "post_network_check",
+    "progress_pct": 65,
+    "error_code": null,
+    "received_at": "2026-11-28T18:17:03Z"
+  }
+]
