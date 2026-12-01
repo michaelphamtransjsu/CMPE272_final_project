@@ -1,0 +1,29 @@
+{
+  "region": "us-west-1",
+  "bucket": "cmpe272-test-status-215038508059-us-west-1",
+  "upload_prefix": "incoming/",
+  "rejected_prefix": "rejected/",
+  "review_prefix": "review/",
+  "tables": {
+    "test_events": {
+      "pk": "run_key",
+      "sk": "event_id",
+      "lsi": "reported_at_index",
+      "stream_arn": "arn:aws:dynamodb:us-west-1:215038508059:table/test_events/stream/2026-12-01T06:44:33.527"
+    },
+    "current_runs": {
+      "pk": "unit_sn",
+      "sk": "run_id"
+    },
+    "alerts": {
+      "pk": "alert_id",
+      "gsi": "run_index (run_key, opened_at)"
+    }
+  },
+  "lambda": {
+    "name": "cmpe272-ingestion",
+    "arn": "arn:aws:lambda:us-west-1:215038508059:function:cmpe272-ingestion",
+    "role_arn": "arn:aws:iam::215038508059:role/cmpe272-ingestion-lambda-role",
+    "role_created": true
+  }
+}

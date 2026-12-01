@@ -1,0 +1,11 @@
+{
+  "event_id": "EVT-005",
+  "run_id": "RUN-1044",
+  "unit_sn": "CT-008",
+  "environment": "lab-a",
+  "reported_at": "2026-11-29T18:18:49Z",
+  "reported_status": "failed",
+  "step": "final test stage",
+  "progress_pct": 67,
+  "error_code": "CHECKSUM_MISMATCH"
+}

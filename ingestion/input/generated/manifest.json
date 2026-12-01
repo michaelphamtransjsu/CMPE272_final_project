@@ -1,0 +1,85 @@
+{
+  "generated_at": "2026-11-30T21:44:21Z",
+  "seed": 272,
+  "runs": [
+    {
+      "unit_sn": "CT-007",
+      "run_id": "RUN-1042",
+      "events": 3,
+      "result": "stalled during second test stage (no further updates)"
+    },
+    {
+      "unit_sn": "CT-007",
+      "run_id": "RUN-1043",
+      "events": 3,
+      "result": "stalled during second test stage (no further updates)"
+    },
+    {
+      "unit_sn": "CT-008",
+      "run_id": "RUN-1044",
+      "events": 5,
+      "result": "failed at final test stage (CHECKSUM_MISMATCH)"
+    },
+    {
+      "unit_sn": "CT-008",
+      "run_id": "RUN-1045",
+      "events": 2,
+      "result": "stalled during first test stage (no further updates)"
+    },
+    {
+      "unit_sn": "CT-009",
+      "run_id": "RUN-1046",
+      "events": 3,
+      "result": "failed at first test stage (POWER_FAULT)"
+    },
+    {
+      "unit_sn": "CT-009",
+      "run_id": "RUN-1047",
+      "events": 5,
+      "result": "passed all 3 stages"
+    },
+    {
+      "unit_sn": "CT-010",
+      "run_id": "RUN-1048",
+      "events": 3,
+      "result": "failed at first test stage (POWER_FAULT)"
+    },
+    {
+      "unit_sn": "CT-010",
+      "run_id": "RUN-1049",
+      "events": 5,
+      "result": "passed all 3 stages"
+    }
+  ],
+  "upload_order": [
+    "CT-007_RUN-1042_EVT-001.json",
+    "CT-007_RUN-1042_EVT-002.json",
+    "CT-008_RUN-1044_EVT-001.json",
+    "CT-008_RUN-1044_EVT-002.json",
+    "CT-009_RUN-1046_EVT-001.json",
+    "CT-009_RUN-1046_EVT-002.json",
+    "CT-010_RUN-1048_EVT-001.json",
+    "CT-010_RUN-1048_EVT-002.json",
+    "CT-007_RUN-1042_EVT-003.json",
+    "CT-008_RUN-1044_EVT-003.json",
+    "CT-009_RUN-1046_EVT-003.json",
+    "CT-010_RUN-1048_EVT-003.json",
+    "CT-009_RUN-1047_EVT-001.json",
+    "CT-009_RUN-1047_EVT-002.json",
+    "CT-010_RUN-1049_EVT-001.json",
+    "CT-010_RUN-1049_EVT-002.json",
+    "CT-008_RUN-1044_EVT-004.json",
+    "CT-009_RUN-1047_EVT-003.json",
+    "CT-010_RUN-1049_EVT-003.json",
+    "CT-008_RUN-1044_EVT-005.json",
+    "CT-008_RUN-1045_EVT-001.json",
+    "CT-008_RUN-1045_EVT-002.json",
+    "CT-009_RUN-1047_EVT-004.json",
+    "CT-010_RUN-1049_EVT-004.json",
+    "CT-007_RUN-1043_EVT-001.json",
+    "CT-007_RUN-1043_EVT-002.json",
+    "CT-009_RUN-1047_EVT-005.json",
+    "CT-010_RUN-1049_EVT-005.json",
+    "CT-007_RUN-1043_EVT-003.json"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "event_id": "EVT-003",
+  "run_id": "RUN-1046",
+  "unit_sn": "CT-009",
+  "environment": "lab-a",
+  "reported_at": "2026-11-29T18:08:15Z",
+  "reported_status": "failed",
+  "step": "first test stage",
+  "progress_pct": 0,
+  "error_code": "POWER_FAULT"
+}
