@@ -17,7 +17,8 @@ Resources
   test_events    PK run_key ("<unit_sn>#<run_id>"), SK event_id
                  LSI reported_at_index (run_key, reported_at) for ordered history
                  Stream NEW_IMAGE so Person 2 can react to every accepted event
-  current_runs   PK unit_sn, SK run_id      (Person 2 writes, Person 3 reads)
+  current_runs   PK unit_id, SK run_id      (Person 2 writes, Person 3 reads;
+                 matches monitoring/aws.py)
   alerts         PK alert_id                (Person 2 writes, Person 3 reads)
                  GSI run_index (run_key, opened_at)
   Lambda         cmpe272-ingestion (python3.12)
@@ -82,11 +83,11 @@ TABLES = {
     ),
     "current_runs": dict(
         AttributeDefinitions=[
-            {"AttributeName": "unit_sn", "AttributeType": "S"},
+            {"AttributeName": "unit_id", "AttributeType": "S"},
             {"AttributeName": "run_id", "AttributeType": "S"},
         ],
         KeySchema=[
-            {"AttributeName": "unit_sn", "KeyType": "HASH"},
+            {"AttributeName": "unit_id", "KeyType": "HASH"},
             {"AttributeName": "run_id", "KeyType": "RANGE"},
         ],
     ),
@@ -146,7 +147,26 @@ def ensure_bucket(s3, bucket, region):
         s3.put_object(Bucket=bucket, Key=prefix, Body=b"")
 
 
+def fix_key_schema(ddb, name, spec):
+    """Recreate a table whose keys changed, but only if it is empty."""
+    try:
+        table = ddb.describe_table(TableName=name)["Table"]
+    except ClientError as e:
+        if code(e) == "ResourceNotFoundException":
+            return
+        raise
+    if table["KeySchema"] == spec["KeySchema"]:
+        return
+    if ddb.scan(TableName=name, Limit=1, ConsistentRead=True).get("Items"):
+        sys.exit(f"Table {name} has the wrong keys and contains data. Delete it yourself, then re-run setup.")
+    log(f"table {name} has old keys and is empty - recreating it with the new keys ...")
+    ddb.delete_table(TableName=name)
+    ddb.get_waiter("table_not_exists").wait(TableName=name)
+
+
 def ensure_tables(ddb):
+    for name, spec in TABLES.items():
+        fix_key_schema(ddb, name, spec)
     for name, spec in TABLES.items():
         try:
             ddb.create_table(TableName=name, BillingMode="PROVISIONED", ProvisionedThroughput=CAPACITY, **spec)
@@ -316,7 +336,7 @@ def cmd_setup(args):
         "review_prefix": "review/",
         "tables": {
             "test_events": {"pk": "run_key", "sk": "event_id", "lsi": "reported_at_index", "stream_arn": stream_arn},
-            "current_runs": {"pk": "unit_sn", "sk": "run_id"},
+            "current_runs": {"pk": "unit_id", "sk": "run_id"},
             "alerts": {"pk": "alert_id", "gsi": "run_index (run_key, opened_at)"},
         },
         "lambda": {"name": FUNCTION_NAME, "arn": function_arn, "role_arn": role_arn, "role_created": role_created},

@@ -141,7 +141,7 @@ All tables use provisioned capacity of 5 read and 5 write units, plus 5/5 for th
 | Table | Keys | Written by | Read by | Notes |
 |---|---|---|---|---|
 | `test_events` | PK `run_key`, SK `event_id` | Person 1 | Persons 2, 3 | LSI `reported_at_index` (`run_key`, `reported_at`) returns a run's history in report order. Stream `NEW_IMAGE` lets Person 2 trigger on every accepted event |
-| `current_runs` | PK `unit_sn`, SK `run_id` | Person 2 | Person 3 | One row per unit and test attempt |
+| `current_runs` | PK `unit_id`, SK `run_id` | Person 2 | Person 3 | One row per unit and test attempt. Keyed by `unit_id` to match `monitoring/aws.py`, which takes `unit_id` from each event's `unit_sn` |
 | `alerts` | PK `alert_id` | Person 2 | Person 3 | GSI `run_index` (`run_key`, `opened_at`) |
 
 Person 3, history for one run: `Query(IndexName="reported_at_index", KeyConditionExpression=Key("run_key").eq("CT-007#RUN-1042"))`.

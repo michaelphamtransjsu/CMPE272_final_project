@@ -12,7 +12,7 @@
       "stream_arn": "arn:aws:dynamodb:us-west-1:215038508059:table/test_events/stream/2026-12-01T06:44:33.527"
     },
     "current_runs": {
-      "pk": "unit_sn",
+      "pk": "unit_id",
       "sk": "run_id"
     },
     "alerts": {
