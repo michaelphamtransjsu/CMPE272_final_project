@@ -1,0 +1,70 @@
+{
+    "run_id": "RUN-1044",
+    "events": [
+        {
+            "event_id": "EVT-001",
+            "run_id": "RUN-1044",
+            "unit_sn": "CT-008",
+            "environment": "lab-a",
+            "reported_at": "2026-11-29T18:01:00Z",
+            "reported_status": "queued",
+            "step": "first test stage",
+            "progress_pct": 0,
+            "error_code": null,
+            "received_at": "2026-11-29T18:01:03Z",
+            "run_key": "CT-008#RUN-1044"
+        },
+        {
+            "event_id": "EVT-002",
+            "run_id": "RUN-1044",
+            "unit_sn": "CT-008",
+            "environment": "lab-a",
+            "reported_at": "2026-11-29T18:02:00Z",
+            "reported_status": "running",
+            "step": "first test stage",
+            "progress_pct": 0,
+            "error_code": null,
+            "received_at": "2026-11-29T18:02:03Z",
+            "run_key": "CT-008#RUN-1044"
+        },
+        {
+            "event_id": "EVT-003",
+            "run_id": "RUN-1044",
+            "unit_sn": "CT-008",
+            "environment": "lab-a",
+            "reported_at": "2026-11-29T18:07:39Z",
+            "reported_status": "running",
+            "step": "second test stage",
+            "progress_pct": 33,
+            "error_code": null,
+            "received_at": "2026-11-29T18:07:42Z",
+            "run_key": "CT-008#RUN-1044"
+        },
+        {
+            "event_id": "EVT-004",
+            "run_id": "RUN-1044",
+            "unit_sn": "CT-008",
+            "environment": "lab-a",
+            "reported_at": "2026-11-29T18:12:50Z",
+            "reported_status": "running",
+            "step": "final test stage",
+            "progress_pct": 67,
+            "error_code": null,
+            "received_at": "2026-11-29T18:12:53Z",
+            "run_key": "CT-008#RUN-1044"
+        },
+        {
+            "event_id": "EVT-005",
+            "run_id": "RUN-1044",
+            "unit_sn": "CT-008",
+            "environment": "lab-a",
+            "reported_at": "2026-11-29T18:18:49Z",
+            "reported_status": "failed",
+            "step": "final test stage",
+            "progress_pct": 67,
+            "error_code": "CHECKSUM_MISMATCH",
+            "received_at": "2026-11-29T18:18:52Z",
+            "run_key": "CT-008#RUN-1044"
+        }
+    ]
+}
