@@ -162,11 +162,19 @@ def ensure_tables(ddb):
     log("all 3 tables are ACTIVE")
 
 
+def billing_mode(table) -> str:
+    """On-demand tables report BillingModeSummary and/or 0 provisioned units."""
+    mode = table.get("BillingModeSummary", {}).get("BillingMode")
+    if mode:
+        return mode
+    rcu = table.get("ProvisionedThroughput", {}).get("ReadCapacityUnits", 0)
+    return "PROVISIONED" if rcu else "PAY_PER_REQUEST"
+
+
 def make_free_tier(ddb, name):
     """Switch an existing on-demand table (and its GSIs) to free-tier provisioned capacity."""
     table = ddb.describe_table(TableName=name)["Table"]
-    mode = table.get("BillingModeSummary", {}).get("BillingMode", "PROVISIONED")
-    if mode != "PAY_PER_REQUEST":
+    if billing_mode(table) != "PAY_PER_REQUEST":
         return
     kwargs = {"TableName": name, "BillingMode": "PROVISIONED", "ProvisionedThroughput": CAPACITY}
     gsis = table.get("GlobalSecondaryIndexes", [])
@@ -331,7 +339,7 @@ def cmd_status(args):
     for name in TABLES:
         try:
             t = ddb.describe_table(TableName=name)["Table"]
-            mode = t.get("BillingModeSummary", {}).get("BillingMode", "PROVISIONED")
+            mode = billing_mode(t)
             cap = t.get("ProvisionedThroughput", {})
             mode_txt = ("on-demand (billed per request)" if mode == "PAY_PER_REQUEST" else
                         f"free-tier provisioned {cap.get('ReadCapacityUnits')}R/{cap.get('WriteCapacityUnits')}W")
