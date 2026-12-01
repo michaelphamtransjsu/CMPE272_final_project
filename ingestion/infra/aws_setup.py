@@ -11,6 +11,9 @@ Resources
                  incoming/  station uploads (triggers the Lambda)
                  rejected/  reason records for rejected uploads
                  review/    reason records for conflicting uploads
+  All tables use provisioned capacity inside DynamoDB's Always Free tier
+  (20 of the free 25 read/write units), so table requests cost $0.
+
   test_events    PK run_key ("<unit_sn>#<run_id>"), SK event_id
                  LSI reported_at_index (run_key, reported_at) for ordered history
                  Stream NEW_IMAGE so Person 2 can react to every accepted event
@@ -50,6 +53,11 @@ CONFIG_PATH = ROOT / "aws_config.json"
 FUNCTION_NAME = "cmpe272-ingestion"
 ROLE_NAME = "cmpe272-ingestion-lambda-role"
 INCOMING_PREFIX = "incoming/"
+
+# Provisioned capacity sized to stay inside DynamoDB's Always Free tier
+# (25 RCU + 25 WCU per account, shared by all tables and GSIs).
+# 3 tables + 1 GSI x 5 = 20 RCU / 20 WCU. LSIs share their table's capacity.
+CAPACITY = {"ReadCapacityUnits": 5, "WriteCapacityUnits": 5}
 
 TABLES = {
     "test_events": dict(
@@ -96,6 +104,7 @@ TABLES = {
                 {"AttributeName": "opened_at", "KeyType": "RANGE"},
             ],
             "Projection": {"ProjectionType": "ALL"},
+            "ProvisionedThroughput": CAPACITY,
         }],
     ),
 }
@@ -140,15 +149,43 @@ def ensure_bucket(s3, bucket, region):
 def ensure_tables(ddb):
     for name, spec in TABLES.items():
         try:
-            ddb.create_table(TableName=name, BillingMode="PAY_PER_REQUEST", **spec)
-            log(f"creating table {name} ...")
+            ddb.create_table(TableName=name, BillingMode="PROVISIONED", ProvisionedThroughput=CAPACITY, **spec)
+            log(f"creating table {name} (free-tier capacity 5 read / 5 write) ...")
         except ClientError as e:
             if code(e) != "ResourceInUseException":
                 raise
             log(f"table {name} already exists")
     for name in TABLES:
         ddb.get_waiter("table_exists").wait(TableName=name)
+    for name in TABLES:
+        make_free_tier(ddb, name)
     log("all 3 tables are ACTIVE")
+
+
+def make_free_tier(ddb, name):
+    """Switch an existing on-demand table (and its GSIs) to free-tier provisioned capacity."""
+    table = ddb.describe_table(TableName=name)["Table"]
+    mode = table.get("BillingModeSummary", {}).get("BillingMode", "PROVISIONED")
+    if mode != "PAY_PER_REQUEST":
+        return
+    kwargs = {"TableName": name, "BillingMode": "PROVISIONED", "ProvisionedThroughput": CAPACITY}
+    gsis = table.get("GlobalSecondaryIndexes", [])
+    if gsis:
+        kwargs["GlobalSecondaryIndexUpdates"] = [
+            {"Update": {"IndexName": g["IndexName"], "ProvisionedThroughput": CAPACITY}} for g in gsis]
+    try:
+        ddb.update_table(**kwargs)
+        log(f"switched {name} from on-demand to free-tier capacity")
+        ddb.get_waiter("table_exists").wait(TableName=name)
+        for _ in range(60):
+            t = ddb.describe_table(TableName=name)["Table"]
+            if t["TableStatus"] == "ACTIVE" and all(
+                    g.get("IndexStatus") == "ACTIVE" for g in t.get("GlobalSecondaryIndexes", [])):
+                break
+            time.sleep(5)
+    except ClientError as e:
+        # AWS allows one billing-mode switch per table per 24 hours.
+        log(f"could not switch {name} yet ({code(e)}); re-run setup later")
 
 
 def resolve_role(iam, bucket, account, region, role_arn=None):
@@ -294,7 +331,11 @@ def cmd_status(args):
     for name in TABLES:
         try:
             t = ddb.describe_table(TableName=name)["Table"]
-            log(f"table {name}: {t['TableStatus']}, {t.get('ItemCount', 0)} items (approx.)")
+            mode = t.get("BillingModeSummary", {}).get("BillingMode", "PROVISIONED")
+            cap = t.get("ProvisionedThroughput", {})
+            mode_txt = ("on-demand (billed per request)" if mode == "PAY_PER_REQUEST" else
+                        f"free-tier provisioned {cap.get('ReadCapacityUnits')}R/{cap.get('WriteCapacityUnits')}W")
+            log(f"table {name}: {t['TableStatus']}, {mode_txt}, {t.get('ItemCount', 0)} items (approx.)")
         except ClientError:
             log(f"table {name}: MISSING")
     try:

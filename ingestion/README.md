@@ -136,6 +136,8 @@ See [`output/accepted_event.json`](output/accepted_event.json):
 
 ## DynamoDB tables (created by Person 1)
 
+All tables use provisioned capacity of 5 read and 5 write units, plus 5/5 for the alerts GSI. That totals 20 of the 25 units in DynamoDB's Always Free tier, so table requests cost $0. Any new table or GSI must stay inside the remaining 5/5, or it will be billed.
+
 | Table | Keys | Written by | Read by | Notes |
 |---|---|---|---|---|
 | `test_events` | PK `run_key`, SK `event_id` | Person 1 | Persons 2, 3 | LSI `reported_at_index` (`run_key`, `reported_at`) returns a run's history in report order. Stream `NEW_IMAGE` lets Person 2 trigger on every accepted event |
