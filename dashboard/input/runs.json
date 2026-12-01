@@ -1,0 +1,76 @@
+{
+  "runs": [
+    {
+      "run_id": "RUN-1042",
+      "unit_id": "CT-007",
+      "state": "stalled",
+      "step": "memory_check",
+      "last_reported_at": "2026-11-28T18:02:00Z",
+      "last_received_at": "2026-11-28T18:02:03Z",
+      "last_event_id": "EVT-002"
+    },
+    {
+      "run_id": "RUN-1043",
+      "unit_id": "CT-008",
+      "state": "running",
+      "step": "boot_check",
+      "last_reported_at": "2026-11-28T18:03:00Z",
+      "last_received_at": "2026-11-28T18:03:03Z",
+      "last_event_id": "EVT-0202"
+    },
+    {
+      "run_id": "RUN-1044",
+      "unit_id": "CT-009",
+      "state": "passed",
+      "step": "final_check",
+      "last_reported_at": "2026-11-28T18:13:00Z",
+      "last_received_at": "2026-11-28T18:13:03Z",
+      "last_event_id": "EVT-0303"
+    },
+    {
+      "run_id": "RUN-1045",
+      "unit_id": "CT-010",
+      "state": "failed",
+      "step": "memory_check",
+      "last_reported_at": "2026-11-28T18:11:00Z",
+      "last_received_at": "2026-11-28T18:11:03Z",
+      "last_event_id": "EVT-0403"
+    },
+    {
+      "run_id": "RUN-1046",
+      "unit_id": "CT-011",
+      "state": "queued",
+      "step": "boot_check",
+      "last_reported_at": "2026-11-28T18:08:00Z",
+      "last_received_at": "2026-11-28T18:08:03Z",
+      "last_event_id": "EVT-0501"
+    },
+    {
+      "run_id": "RUN-1047",
+      "unit_id": "CT-012",
+      "state": "passed",
+      "step": "final_check",
+      "last_reported_at": "2026-11-28T18:22:00Z",
+      "last_received_at": "2026-11-28T18:22:03Z",
+      "last_event_id": "EVT-0602"
+    },
+    {
+      "run_id": "RUN-1048",
+      "unit_id": "CT-013",
+      "state": "passed",
+      "step": "final_check",
+      "last_reported_at": "2026-11-28T18:19:00Z",
+      "last_received_at": "2026-11-28T18:19:03Z",
+      "last_event_id": "EVT-0702"
+    },
+    {
+      "run_id": "RUN-1049",
+      "unit_id": "CT-014",
+      "state": "running",
+      "step": "memory_check",
+      "last_reported_at": "2026-11-28T18:14:00Z",
+      "last_received_at": "2026-11-28T18:14:03Z",
+      "last_event_id": "EVT-0801"
+    }
+  ]
+}
