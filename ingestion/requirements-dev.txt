@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest>=7
+moto[s3,dynamodb,lambda,iam]>=5

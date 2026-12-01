@@ -1,0 +1,11 @@
+{
+  "event_id": "EVT-001",
+  "run_id": "RUN-1045",
+  "unit_sn": "CT-008",
+  "environment": "lab-a",
+  "reported_at": "2026-11-29T18:20:49Z",
+  "reported_status": "queued",
+  "step": "first test stage",
+  "progress_pct": 0,
+  "error_code": null
+}

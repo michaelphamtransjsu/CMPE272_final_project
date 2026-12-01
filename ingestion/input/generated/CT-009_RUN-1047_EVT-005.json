@@ -1,0 +1,11 @@
+{
+  "event_id": "EVT-005",
+  "run_id": "RUN-1047",
+  "unit_sn": "CT-009",
+  "environment": "lab-a",
+  "reported_at": "2026-11-29T18:28:16Z",
+  "reported_status": "passed",
+  "step": "final test stage",
+  "progress_pct": 100,
+  "error_code": null
+}
