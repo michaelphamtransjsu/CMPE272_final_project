@@ -1,7 +1,11 @@
-import json
-from pathlib import Path
-
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from database import (
+    get_runs as database_get_runs,
+    get_alerts as database_get_alerts,
+    get_events
+)
 
 from metrics import calculate_metrics
 
@@ -12,14 +16,22 @@ app = FastAPI(
 )
 
 
-# Find the root folder of our project.
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# --------------------------------------------------
+# CORS
+# --------------------------------------------------
 
-# Person 2's sample output files.
-CURRENT_RUNS_FILE = PROJECT_ROOT / "monitoring" / "output" / "current_runs.json"
-ALERTS_FILE = PROJECT_ROOT / "monitoring" / "output" / "alerts.json"
-EVENTS_FILE = PROJECT_ROOT / "ingestion" / "output" / "accepted_events_sample.json"
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
 
+
+# --------------------------------------------------
+# Health check
+# --------------------------------------------------
 
 @app.get("/")
 def root():
@@ -28,35 +40,48 @@ def root():
     }
 
 
+# --------------------------------------------------
+# Runs
+# --------------------------------------------------
+
 @app.get("/runs")
 def get_runs():
-    with open(CURRENT_RUNS_FILE, "r") as file:
-        data = json.load(file)
 
-    return data
+    runs = database_get_runs()
 
+    return {
+        "runs": runs
+    }
+
+
+# --------------------------------------------------
+# Alerts
+# --------------------------------------------------
 
 @app.get("/alerts")
 def get_alerts():
-    with open(ALERTS_FILE, "r") as file:
-        data = json.load(file)
 
-    return data
+    alerts = database_get_alerts()
 
+    return {
+        "alerts": alerts
+    }
+
+
+# --------------------------------------------------
+# Run history
+# --------------------------------------------------
 
 @app.get("/runs/{run_id}/history")
 def get_run_history(run_id: str):
 
-    with open(EVENTS_FILE, "r") as file:
-        data = json.load(file)
+    events = get_events()
 
-    all_events = data["events"]
-
-    matching_events = []
-
-    for event in all_events:
-        if event["run_id"] == run_id:
-            matching_events.append(event)
+    matching_events = [
+        event
+        for event in events
+        if event["run_id"] == run_id
+    ]
 
     if not matching_events:
         raise HTTPException(
@@ -74,13 +99,13 @@ def get_run_history(run_id: str):
     }
 
 
+# --------------------------------------------------
+# Metrics
+# --------------------------------------------------
+
 @app.get("/metrics")
 def get_metrics():
-    with open(EVENTS_FILE, "r") as file:
-        data = json.load(file)
 
-    events = data["events"]
+    events = get_events()
 
-    metrics = calculate_metrics(events)
-
-    return metrics
+    return calculate_metrics(events)

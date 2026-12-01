@@ -2,37 +2,26 @@ from datetime import datetime
 
 
 def parse_timestamp(timestamp):
-    """
-    Convert an ISO timestamp such as
-    2026-11-29T18:02:00Z
-    into a Python datetime object.
-    """
     return datetime.fromisoformat(
         timestamp.replace("Z", "+00:00")
     )
 
 
 def calculate_metrics(events):
-    # --------------------------------------------------
-    # 1. Organize events and identify completed runs
-    # --------------------------------------------------
-
     passed_runs = set()
     failed_runs = set()
-
     events_by_run = {}
 
+    # Group events by run and identify passed/failed runs.
     for event in events:
         run_id = event["run_id"]
         status = event["reported_status"]
 
-        # Group events by run.
         if run_id not in events_by_run:
             events_by_run[run_id] = []
 
         events_by_run[run_id].append(event)
 
-        # Record terminal run states.
         if status == "passed":
             passed_runs.add(run_id)
 
@@ -40,7 +29,7 @@ def calculate_metrics(events):
             failed_runs.add(run_id)
 
     # --------------------------------------------------
-    # 2. Pass rate
+    # Pass rate
     # --------------------------------------------------
 
     completed_runs = len(passed_runs) + len(failed_runs)
@@ -53,7 +42,7 @@ def calculate_metrics(events):
         ) * 100
 
     # --------------------------------------------------
-    # 3. Average test duration
+    # Average test duration
     # --------------------------------------------------
 
     durations = []
@@ -96,7 +85,6 @@ def calculate_metrics(events):
                 end_time - start_time
             ).total_seconds()
 
-            # Protect against bad/out-of-order timestamps.
             if duration_seconds >= 0:
                 durations.append(duration_seconds)
 
@@ -108,13 +96,12 @@ def calculate_metrics(events):
         average_duration = 0.0
 
     # --------------------------------------------------
-    # 4. Average upload delay
+    # Average upload delay
     # --------------------------------------------------
 
     upload_delays = []
 
     for event in events:
-
         reported_at = event.get("reported_at")
         received_at = event.get("received_at")
 
@@ -138,7 +125,7 @@ def calculate_metrics(events):
         average_upload_delay = 0.0
 
     # --------------------------------------------------
-    # 5. Failure counts by error code
+    # Failure counts by error code
     # --------------------------------------------------
 
     failure_counts = {}
@@ -154,8 +141,6 @@ def calculate_metrics(events):
         if not failed_events:
             continue
 
-        # Use the final failure for the run so one run is
-        # not counted multiple times.
         final_failure = max(
             failed_events,
             key=lambda event: event["reported_at"]
@@ -170,7 +155,7 @@ def calculate_metrics(events):
             failure_counts[error_code] += 1
 
     # --------------------------------------------------
-    # 6. Return dashboard-ready metrics
+    # Final dashboard response
     # --------------------------------------------------
 
     return {
