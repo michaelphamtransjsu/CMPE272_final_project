@@ -1,29 +1,50 @@
+
 # TestOps — Dashboard and End-to-End Demo Walkthrough
 
-**Project Cheesecake | CMPE 272 — Enterprise Software**  
-**Component:** Person 4 — React Dashboard and End-to-End Demonstration  
-**Local verification:** November 30, 2026
+**Project:** Project Cheesecake  
+**Course:** CMPE 272 — Enterprise Software  
+**Component:** Person 4 — Dashboard and End-to-End Demonstration  
+**Last updated:** December 1, 2026
 
-## 1. Demo objective
+## 1. Demonstration Objective
 
-Demonstrate how a test engineer can monitor executions, identify a troubled run, inspect its chronological event history, understand failure or stall alerts, and review operational analytics from a centralized dashboard.
+Demonstrate how a test engineer can monitor test executions, investigate failures, inspect chronological event histories, understand operational alerts and review aggregate performance metrics through a centralized React dashboard.
 
-The application consumes four REST API endpoints: `GET /runs`, `GET /runs/{run_id}/history`, `GET /alerts`, and `GET /metrics`. The dashboard polls the backend and displays the latest successfully received data. Ingestion, validation, monitoring decisions and metric calculations are handled by the other project components.
+The dashboard consumes four REST API endpoints provided by the FastAPI backend and automatically refreshes operational information without requiring a browser reload.
 
-| Demonstration stage | Status |
+## 2. Demonstration Readiness
+
+| Component | Status |
 | --- | --- |
-| Local dashboard with synthetic API responses | Verified |
-| Manual frontend checks | 7/7 passed |
-| Automated logic and fixture tests | 6/6 passed |
-| Production compilation | Successful |
-| Live API connectivity | Pending backend handoff |
-| Five integrated upload scenarios | Pending team integration |
+| React dashboard | Complete |
+| Mock data integration | Complete |
+| Manual mock verification | 7/7 passed |
+| Automated frontend tests | 6/6 passed |
+| Production build | Successful |
+| Local FastAPI integration | Complete |
+| REST API endpoint verification | 4/4 passed |
+| Local integration checks | 8/8 passed |
+| Actual API outage and recovery | Verified |
+| Alert identifier wrapping | Implemented and retested |
+| AWS-connected verification | Pending |
+| Five integrated scenarios | Pending |
 
-All bundled data and demo units are fictional. The local demonstration is evidence of frontend functionality, not evidence of successful S3 ingestion, Lambda processing or live backend operation.
+Local frontend and API integration have been successfully demonstrated using synthetic test data. AWS-connected operation requires separate verification.
 
-## 2. Launch the dashboard locally
+## 3. System Architecture
 
-From the repository root, with Node.js 20+ and npm installed:
+The platform consists of four collaborating components:
+
+1. Status-file ingestion and event storage.
+2. Monitoring, state calculation and alert generation.
+3. REST API and backend analytics.
+4. React dashboard and end-to-end demonstration.
+
+The dashboard accesses the FastAPI REST API rather than communicating directly with AWS services.
+
+## 4. Launching the Dashboard in Mock Mode
+
+From the repository root:
 
 ```bash
 cd dashboard
@@ -31,201 +52,671 @@ npm ci
 npm run dev
 ```
 
-Use `npm install` instead of `npm ci` if a lockfile is not present. Open the URL printed by Vite (normally `http://127.0.0.1:5173`). Leave the terminal running. Ensure `VITE_API_BASE_URL` is unset or blank and the header displays **LOCAL MOCK**. No AWS credentials are required.
+Open the URL displayed by Vite, normally:
 
-Before starting, select **Standard / failed run**, clear the search field, choose **All states** and **All alerts**, and wait for the first successful refresh.
+http://localhost:5173
 
-## 3. Local demonstration — verified results
+Ensure VITE_API_BASE_URL is unset or blank.
 
-Suggested presentation order: overview → failed run → stalled run and alerts → filters → empty data → outage and recovery → test results. The following steps can be repeated with the bundled fixtures.
+The dashboard header should display LOCAL MOCK.
 
-### 3.1 Operations overview
+No AWS credentials or backend server are required.
 
-Show the top of the dashboard and explain that each row represents one test execution, not one physical unit or one status-file upload.
+## 5. Mock Dashboard Demonstration
 
-| Dashboard indicator | Standard mock value |
-| --- | ---: |
+### 5.1 Operations Overview
+
+Select Standard / failed run from the mock scenario dropdown.
+
+The dashboard displays:
+
+| Indicator | Expected value |
+| --- | --- |
 | Total executions | 8 |
-| Queued / Running / Passed / Failed / Stalled | 1 / 2 / 3 / 1 / 1 |
+| Queued | 1 |
+| Running | 2 |
+| Passed | 3 |
+| Failed | 1 |
+| Stalled | 1 |
 | Pass rate | 75% |
 | Average duration | 7m 45s |
 | Average upload delay | 3s |
-| Active alerts / total incidents | 2 / 3 |
-| Failure counts by code | MEM_TIMEOUT: 1 |
+| Active alerts | 2 |
+| Total incidents | 3 |
+| Failure code | MEM_TIMEOUT |
 
-Explain that pass rate uses completed runs only (three passed and one failed); duration and upload delay are returned by the analytics API. The dashboard derives state and alert counts from the returned lists. Point out the UTC last successful runs refresh timestamp and configured five-second polling delay.
+Explain that the dashboard derives run and alert counts from the returned lists, while performance metrics are provided by the backend analytics endpoint or its mock equivalent.
 
-Evidence: [Overview](screenshots/00_dashboard_overview.png) · [Timeline and alerts](screenshots/00_dashboard_timeline_alerts.png).
+### 5.2 Failed Execution
 
-### 3.2 Inspect a failed execution (M01)
+1. Select CT-010 / RUN-1045.
+2. Scroll to the Run timeline.
+3. Inspect the chronological queued, running and failed events.
+4. Identify the failed memory check step.
+5. Show the reported progress of 40%.
+6. Identify the MEM_TIMEOUT error code.
+7. Inspect the related active failure alert ALT-002.
 
-1. In **Current test runs**, select `CT-010 / RUN-1045`.
-2. Scroll to **Run timeline** and inspect its three events: queued, running and failed.
-3. Show the latest step (`memory_check`, displayed as “memory check”), environment (`lab-a`), last progress (40%), UTC reported/received timestamps and `MEM_TIMEOUT` error code.
-4. Point out the related active failure alert `ALT-002`.
+**Observed result:** PASS.
 
-**Observed:** Correct run selection, chronological history, error code and related alert were visible. **PASS.**
+Evidence: [Failed run inspection](screenshots/01_failed_run.png)
 
-Evidence: [Failed run inspection](screenshots/01_failed_run.png).
+### 5.3 Stalled Execution
 
-### 3.3 Inspect a stalled run and filter alerts (M07)
+1. Select CT-007 / RUN-1042.
+2. Identify the stalled current state.
+3. Inspect the most recent station-reported running event.
+4. Identify the related missing-update alert.
 
-1. Select `CT-007 / RUN-1042`. Show its stalled current state, latest running station event (`EVT-002`) at 40% progress, and missing-update alert `ALT-001`.
-2. Explain that stalled is inferred by the monitoring service; it is not a station-reported status. The timeline therefore correctly retains the last reported running event.
-3. In **Alerts & incidents**, choose **All alerts** (3), **Active** (2), and **Resolved** (1).
-4. Inspect `ALT-003` for `RUN-1047`, which shows both its opening and resolution timestamps. Restore **All alerts**.
+Explain that stalled is inferred by the monitoring service. It is not a status directly reported by the test station.
 
-**Observed:** All three filters returned the expected incidents; active and resolved statuses and timestamps were visible. **PASS.** The fixtures demonstrate already-stored alert states, not live alert creation or resolution.
+The mock data demonstrates an existing stalled record, not real-time stall detection.
 
-Evidence: [Stalled run](screenshots/00_dashboard_timeline_alerts.png) · [All alerts](screenshots/14_alerts_all.png) · [Active](screenshots/15_alerts_active.png) · [Resolved](screenshots/16_alerts_resolved.png).
+Evidence: [Stalled state](screenshots/testing%20stalled.png)
 
-### 3.4 Search and state filters (M05–M06)
+### 5.4 Search and State Filtering
 
-Enter `CT-010` in the search box: only `RUN-1045` should remain. Enter `XY-999`: the table should show “No matching runs” and 0 of 8 executions. Clear the search field.
+Search for CT-010.
 
-Select each state in the **All states** dropdown. Verify the following counts and then restore **All states**.
+Expected result: Only its matching execution remains visible.
 
-| Filter | Expected and observed | Evidence |
-| --- | ---: | --- |
-| Queued | 1 | [Screenshot](screenshots/09_filter_queued.png) |
-| Running | 2 | [Screenshot](screenshots/10_filter_running.png) |
-| Passed | 3 | [Screenshot](screenshots/11_filter_passed.png) |
-| Failed | 1 | [Screenshot](screenshots/12_filter_failed.png) |
-| Stalled | 1 | [Screenshot](screenshots/13_filter_stalled.png) |
+Search for XY-999.
 
-**Observed:** Search, no-match handling, execution counter and all five filters behaved as expected. **PASS (M05 and M06).**
+Expected result: No matching runs.
 
-Evidence: [Matching search](screenshots/07_search_match.png) · [No matching runs](screenshots/08_search_no_match.png).
+Clear the search field and verify each state filter.
 
-### 3.5 Empty data and unavailable metrics (M02)
+| State | Expected count |
+| --- | --- |
+| Queued | 1 |
+| Running | 2 |
+| Passed | 3 |
+| Failed | 1 |
+| Stalled | 1 |
 
-Select **Empty data** from the mock scenario dropdown. Verify that all state counts are zero, the runs table is empty, no run remains selected, alerts are empty, no failure codes are shown and numeric metrics display **Unavailable** rather than fabricated zero averages or rates.
+**Observed result:** PASS.
 
-**Observed:** All empty and null-value states rendered without a visible crash. **PASS.**
+Evidence:
 
-Evidence: [Empty data](screenshots/02_empty_data.png).
+- [Matching search](screenshots/07_search_match.png)
+- [No matching runs](screenshots/08_search_no_match.png)
+- [Queued](screenshots/testing%20queued.png)
+- [Running](screenshots/testing%20running.png)
+- [Passed](screenshots/testing%20passed.png)
+- [Failed](screenshots/testing%20failed.png)
+- [Stalled](screenshots/testing%20stalled.png)
 
-### 3.6 Simulated API outage and recovery (M03–M04)
+### 5.5 Alert Filtering
 
-1. Return to **Standard / failed run** and wait for all eight runs to appear. Select a run with loaded history (e.g. `RUN-1042`).
-2. Note the last successful runs refresh time. Switch to **API unavailable** without reloading the page.
-3. Verify that the overview and selected history display API errors while the last successful runs, metrics, alerts and selected history remain available. Check that the last successful refresh timestamp does not advance during the outage.
-4. Return to **Standard / failed run**. Confirm the warning clears. Observe the refresh timestamp again after approximately ten seconds without pressing Refresh.
+Select the available alert filters:
 
-**Observed:** Outage warnings appeared and previous data was retained. After recovery, the refresh timestamp advanced from `20:24:20 UTC` to `20:24:40 UTC`. **PASS (M03 and M04).** The screenshot pair establishes advancing timestamps, not an independent measurement of every five-second interval. Preservation of the last successful timestamp is also covered by an automated logic test.
+- All alerts: 3 incidents.
+- Active: 2 incidents.
+- Resolved: 1 incident.
 
-Evidence: [Outage overview](screenshots/03_api_outage_overview.png) · [Outage history](screenshots/04_api_outage_history.png) · [Refresh before](screenshots/05_refresh_before.png) · [Refresh after](screenshots/06_refresh_after.png).
+Inspect the opening and resolution timestamps.
 
-### 3.7 Automated tests and build
+**Observed result:** PASS.
 
-Open a second terminal in `dashboard/` and execute:
+Evidence: [Alert filtering](screenshots/Alert%20filtering.png)
+
+### 5.6 Empty Data
+
+Select Empty data from the mock scenario dropdown.
+
+Verify that:
+
+- All run counts display zero.
+- The execution table displays an empty state.
+- No execution remains selected.
+- Alerts are empty.
+- No failure codes are displayed.
+- Null numeric metrics display Unavailable.
+
+**Observed result:** PASS.
+
+Evidence: [Empty data](screenshots/02_empty_data.png)
+
+### 5.7 Simulated API Outage
+
+Return to Standard / failed run and allow the dashboard to retrieve its mock data.
+
+Switch the scenario to API unavailable.
+
+Verify that:
+
+- An API warning appears.
+- Previously retrieved runs, metrics and alerts remain available.
+- Selected run history is retained where available.
+- Stale data is not presented as newly refreshed data.
+
+Return to Standard / failed run and verify recovery.
+
+**Observed result:** PASS.
+
+Evidence:
+
+- [Outage overview](screenshots/03_api_outage_overview.png)
+- [Outage history](screenshots/04_api_outage_history.png)
+
+### 5.8 Automatic Refresh
+
+Observe the last successful refresh timestamp without manually refreshing the browser.
+
+The dashboard should continue polling with a configurable delay of five seconds by default.
+
+**Observed result:** PASS.
+
+Evidence:
+
+- [Before refresh](screenshots/05_refresh_before.png)
+- [After refresh](screenshots/06_refresh_after.png)
+
+## 6. Local FastAPI Integration
+
+Local frontend-backend integration was successfully performed on December 1, 2026, using Person 3's FastAPI implementation and local synthetic backend data.
+
+No changes to the frontend API client were necessary.
+
+### 6.1 Start the Backend
+
+Use a repository checkout containing the backend implementation.
+
+From the repository root:
+
+```bash
+cd api
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+DATA_SOURCE=local uvicorn main:app --reload
+```
+
+The backend should run at:
+
+http://127.0.0.1:8000
+
+Open Swagger documentation:
+
+http://127.0.0.1:8000/docs
+
+Keep the backend terminal running.
+
+Evidence: [Swagger API](screenshots/local_api/01_swagger.png)
+
+### 6.2 Configure the Dashboard
+
+Open a second terminal and navigate to the dashboard directory.
+
+```bash
+cd dashboard
+npm ci
+cp .env.example .env
+```
+
+Configure the environment file:
+
+```dotenv
+VITE_API_BASE_URL=http://127.0.0.1:8000
+VITE_REFRESH_MS=5000
+```
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+Open the Vite URL.
+
+Verify that the dashboard displays LIVE API and receives backend responses.
+
+The LIVE API label indicates API configuration; successful HTTP responses confirm connectivity.
+
+Evidence: [API-connected overview](screenshots/local_api/02_live_overview.png)
+
+### 6.3 Verify REST API Endpoints
+
+| Endpoint | Observed HTTP result |
+| --- | --- |
+| GET /runs | 200 OK |
+| GET /runs/{run_id}/history | 200 OK |
+| GET /alerts | 200 OK |
+| GET /metrics | 200 OK |
+
+All four endpoints responded successfully.
+
+Repeated HTTP requests were observed in the FastAPI terminal, confirming automatic polling.
+
+Evidence: [HTTP verification](screenshots/local_api/05_http_verification.png)
+
+### 6.4 Inspect Backend Analytics
+
+The local backend returned the following values:
+
+| Indicator | Observed value |
+| --- | --- |
+| Current executions | 3 |
+| Running | 1 |
+| Passed | 1 |
+| Failed | 1 |
+| Backend-reported pass rate | 40% |
+| Average duration | 12m 20s |
+| Average upload delay | 3s |
+| Active alerts | 1 |
+| Resolved alerts | 1 |
+| POWER_FAULT | 2 |
+| CHECKSUM_MISMATCH | 1 |
+
+These values represent synthetic local backend data, not production or live AWS measurements.
+
+### 6.5 Inspect Run History
+
+Select CT-008 / RUN-1044.
+
+Inspect the chronological event timeline and identify:
+
+- Five historical events.
+- Final reported progress of 67%.
+- Failed historical event.
+- CHECKSUM_MISMATCH error code.
+- Related resolved missing-update alert.
+
+**Observed result:** The history, progress, error code and alert information were successfully rendered.
+
+Evidence:
+
+- [Run timeline and alerts](screenshots/local_api/03_live_details.png)
+- [Historical failure](screenshots/local_api/04_failure_history.png)
+
+### 6.6 Known Sample Data Inconsistency
+
+During local integration, RUN-1044 appeared as running in the monitoring response while its latest historical event reported a failure.
+
+RUN-1042 also exhibited a difference between its current state and historical events.
+
+The timestamps in the monitoring and ingestion samples differed.
+
+These observations indicate a likely mismatch between local synthetic datasets. The dashboard displays the corresponding API responses without modifying backend-calculated states.
+
+Data consistency must be verified during AWS-connected integration.
+
+## 7. Actual Backend Outage and Recovery
+
+### 7.1 Simulate an Actual Backend Disconnection
+
+With the dashboard running in LIVE API mode, stop FastAPI using Ctrl+C in the backend terminal.
+
+Do not stop the React development server.
+
+Allow the next dashboard polling attempt to occur.
+
+Expected behavior:
+
+- A visible API warning appears.
+- Previous successful metrics remain visible.
+- Existing run and alert information is preserved where available.
+- The frontend remains accessible.
+- No silent fallback to synthetic mock data occurs.
+
+**Observed result:** PASS.
+
+Evidence: [Actual API outage](screenshots/local_api/06_api_outage.png)
+
+### 7.2 Automatic Recovery
+
+Restart FastAPI:
+
+```bash
+DATA_SOURCE=local uvicorn main:app --reload
+```
+
+Return to the dashboard without manually reloading the browser.
+
+Expected behavior:
+
+- API requests resume successfully.
+- Error warnings disappear.
+- The latest successful refresh timestamp advances.
+- Backend information becomes available again.
+
+**Observed result:** PASS.
+
+Evidence:
+
+- [Recovery overview](screenshots/local_api/07_recovery_overview.png)
+- [Recovery history](screenshots/local_api/08_recovery_history.png)
+
+## 8. Responsive Alert Identifier Refinement
+
+Long backend-generated alert identifiers were found to overflow their containers at narrower browser widths.
+
+The stylesheet was updated to allow long identifiers to wrap while preserving the existing layout.
+
+Long identifiers were visually confirmed to wrap correctly in the Alerts & Incidents panel. The Related Alerts container was also visually verified successfully on the final branch.
+
+Evidence: [Alert identifier wrapping](screenshots/local_api/09_alert_wrapping.png)
+
+## 9. Automated Testing and Production Build
+
+From the dashboard directory:
 
 ```bash
 npm test
 npm run build
 ```
 
-The Node test suite checks empty/null data, fixture coverage and unique run IDs, chronological failed-run history, snapshot preservation during an outage, rejection of invalid API envelopes and consistency of fixture metrics. It is a logic/fixture suite, not automated browser testing.
+The automated suite verifies:
 
-**Verified on macOS:** 6 tests passed, 0 failed; production build completed in 266 ms using Vite 6.4.6 (34 modules transformed). The generated `dist/` folder is build output, not proof of deployment. Optionally run `npm run preview` to serve the production build locally.
+1. Empty lists and null analytics.
+2. Coverage of all five test states and unique run IDs.
+3. Chronological failed-run history and related alerts.
+4. Preservation of successful data during an outage.
+5. Rejection of invalid API response envelopes.
+6. Consistency of mock analytics and event history.
 
-Evidence: [Automated tests](screenshots/17_automated_tests.png) · [Production build](screenshots/18_production_build.png). Full results: [test_results.md](test_results.md).
+Results following the CSS refinement:
 
-## 4. Integrated demo preparation — pending
-
-Before demonstrating actual uploads, coordinate the following handoff:
-
-| Owner | Required preparation |
+| Verification | Result |
 | --- | --- |
-| Person 1 — Ingestion | Provide the actual generator/upload command, configured upload destination and access to acceptance/rejection logs. |
-| Person 2 — Monitoring | Confirm stall timeout, required consecutive stale checks, check frequency and alert-resolution behavior. |
-| Person 3 — API | Provide the actual API root, confirm response fields, browser CORS and any authentication requirements. |
-| Person 4 — Dashboard | Configure live mode, verify all four endpoints, coordinate scenarios and capture observed dashboard evidence. |
+| Automated tests | 6/6 passed |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Production build | Successful |
+| Modules transformed | 34 |
+| Vite version | 6.4.6 |
+| Build duration | 267 ms |
 
-Inside `dashboard/`, create `.env` from the example if it does not already exist:
+These tests were executed in the local integration checkout. Final branch verification passed with 6/6 tests and a successful production build in 389 ms.
 
-```bash
-cp .env.example .env
+The automated test suite verifies frontend logic and fixtures, not automated browser interactions.
+
+Evidence:
+
+- [Regression tests](screenshots/local_api/10_regression_tests.png)
+- [Production build](screenshots/local_api/11_production_build.png)
+
+Full results: [Testing report](test_results.md)
+
+## 10. AWS-Connected Demo Preparation
+
+The frontend has already demonstrated successful HTTP integration with the backend.
+
+For the final integrated demonstration, the backend must retrieve actual records from the project's DynamoDB tables.
+
+### Team Responsibilities
+
+| Component owner | Required preparation |
+| --- | --- |
+| Person 1 — Ingestion | Provide working event generation, S3 uploads and ingestion logs |
+| Person 2 — Monitoring | Deploy monitoring functions, populate current_runs and alerts, confirm stall thresholds |
+| Person 3 — API | Provide an accessible AWS-connected FastAPI service and verify its endpoints |
+| Person 4 — Dashboard | Configure API access, verify dashboard responses, coordinate the integrated demo and capture evidence |
+
+Configure the dashboard with the accessible API root provided by Person 3.
+
+```dotenv
+VITE_API_BASE_URL=REPLACE_WITH_ACTUAL_API_ROOT
+VITE_REFRESH_MS=5000
 ```
 
-Set `VITE_API_BASE_URL` to the actual API root supplied by Person 3 (not an endpoint such as `/runs`) and `VITE_REFRESH_MS=5000`. Restart Vite. Confirm the header displays **LIVE API**, the mock scenario selector disappears, and actual data or valid empty responses are received without errors. Select an available run to verify history. Use the browser's Network panel to check all four routes and successful responses. LIVE API is a configuration label, not proof of connectivity by itself.
+Restart Vite after modifying the environment configuration.
 
-Do not store secrets in Vite environment variables. If requests fail, check the API root, route, response shape, CORS, authentication and HTTP/HTTPS compatibility with Person 3. See [README](../README.md) for configuration details.
+If the backend runs locally using authorized AWS access, the API root may remain http://127.0.0.1:8000.
 
-### Demo input convention
+The frontend does not require direct AWS credentials.
 
-Use fresh, unique run and event IDs for each rehearsal. The table below uses illustrative labels `RUN-DEMO-01` through `RUN-DEMO-03`; replace them if the ingestion generator imposes a different ID format. Use UTC report timestamps appropriate to the actual demo time, particularly for stall checks. Person 1 supplies the real upload command; no upload command or deployment URL is assumed here.
+Before starting the demonstration, verify successful responses from all four API endpoints.
 
-Each valid station file follows the current ingestion contract. For example, this is a **template** for a running update; replace the report time and identifiers before uploading:
+## 11. Mandatory Integrated End-to-End Scenarios
 
-```json
-{
-  "event_id": "EVT-DEMO-01-02",
-  "run_id": "RUN-DEMO-01",
-  "unit_id": "CT-DEMO-01",
-  "environment": "lab-a",
-  "reported_at": "REPLACE_WITH_CURRENT_UTC_ISO_TIMESTAMP",
-  "reported_status": "running",
-  "step": "memory_check",
-  "progress_pct": 40,
-  "error_code": null
-}
-```
+All scenarios in this section remain pending until executed against the integrated system.
 
-The ingestion service adds `received_at`. Do not upload `stalled` as a station state; it is inferred by monitoring. After each upload, wait for processing and the next successful dashboard poll; do not reload the page to demonstrate automatic updates. Clear filters and select the relevant run. Record actual IDs and timestamps.
+Use unique run IDs and event IDs for each rehearsal. Coordinate actual upload commands with Person 1 and monitoring settings with Person 2.
 
-## 5. Mandatory integrated scenarios — all pending
+After each upload, allow ingestion, monitoring and API processing to complete. Observe the dashboard during its next successful polling cycle.
 
-### E01 — Normal execution
+Do not manually reload the browser when demonstrating automatic updates.
 
-- **Input:** Person 1 uploads three events for one new run: queued (`boot_check`, 0%), running (`memory_check`, 40%), then passed (`final_check`, 100%). Use distinct event IDs and increasing report timestamps. Keep the run ID and unit ID unchanged.
-- **Expected:** One row progresses queued → running → passed; the selected timeline retains exactly three updates in report-time order. The final progress is 100%.
-- **Evidence to capture:** `screenshots/live/e01_queued.png`, `e01_running.png`, `e01_passed.png` (show current row and timeline at each stage).
+### E2E-01 — Normal Test Execution
 
-### E02 — Failed execution
+**Objective:** Demonstrate a successful execution lifecycle.
 
-- **Input:** For a different new run, upload a running update followed by a failed update at `memory_check`, progress 40%, error code `MEM_TIMEOUT`, using distinct IDs.
-- **Expected:** Failed state, failed step and error code visible in history; exactly one failure alert for that incident. The failure analytics includes the corresponding code. If other runs already exist, compare metric changes against baseline instead of assuming an absolute count or pass rate.
-- **Evidence to capture:** `screenshots/live/e02_failed_run.png` and `e02_failure_alert.png`.
+**Input:**
 
-### E03 — Stalled execution and recovery
+Upload three valid events for a new run:
 
-- **Input:** Upload a running update for a third new run. Stop updates until Person 2's configured stall checks fire. The proposed configuration is a ten-minute timeout and two consecutive stale checks; confirm actual deployed settings. If necessary, agree on a shorter demo configuration with Person 2 and document it. Upload a fresh running update with a new event ID and later report timestamp after a stall is detected.
-- **Expected:** Running → stalled → running. A missing-update alert opens; subsequent checks do not create duplicate alerts for the same incident. The fresh update resolves the same alert ID and populates its resolution timestamp. The history retains station-reported running events rather than inventing a stalled station event.
-- **Evidence to capture:** `screenshots/live/e03_running.png`, `e03_stalled.png`, `e03_recovered.png` (include alert ID and resolution timestamp).
+| Event | Reported status | Progress |
+| --- | --- | --- |
+| First | queued | 0% |
+| Second | running | 40% |
+| Third | passed | 100% |
 
-### E04 — Duplicate and out-of-order updates
+Maintain the same run and unit identifiers. Use distinct event IDs and increasing reported timestamps.
 
-- **Input:** Reuse the completed run from E01. Record its current state, latest event ID and history count. Upload an identical copy of the passed event with the same event ID and content. Then upload a distinct running event with a new event ID but a report timestamp between the original queued and running events (same run and unit).
-- **Expected:** The identical retry adds no history entry and leaves the current state unchanged. The older distinct event increases history by one and appears in chronological order; the current state remains passed and the latest event ID does not regress. A retry alone must not change analytics.
-- **Evidence to capture:** `screenshots/live/e04_before.png`, `e04_duplicate.png`, `e04_older_event.png` (include history and current row).
+**Expected result:**
 
-### E05 — Malformed JSON rejection
+- One execution appears in the current-run table.
+- The state progresses from queued to running to passed.
+- The timeline retains exactly three chronological events.
+- Final progress displays 100%.
 
-- **Input:** Record the latest valid run state and history count. Person 1 uploads a deliberately malformed JSON file (for example, an incomplete JSON object) through the normal upload path.
-- **Expected:** No accepted event is created for the malformed file. The dashboard retains its last valid run state and history; Person 1 demonstrates the corresponding rejection in the ingestion log. A malformed station upload does not necessarily mean the REST API is unavailable, so an API outage banner is not expected solely from this input.
-- **Evidence to capture:** `screenshots/live/e05_before.png`, `e05_after.png`, `e05_ingestion_rejection.png` (or equivalent sanitized log evidence).
+**Evidence to capture:**
 
-## 6. Integrated evidence record
+- e01_queued.png
+- e01_running.png
+- e01_passed.png
 
-Create `output/screenshots/live/` when running the integrated demo. Use the filenames listed above (all names within a scenario refer to that same folder). For each scenario, record the actual upload identifiers, timestamp, expected and observed result, pass/fail status, and evidence path in [test_results.md](test_results.md). Include the actual stall settings and any backend compatibility changes. Review screenshots and logs for credentials or personal identifiers before committing.
+**Status:** PENDING.
 
-| ID | Scenario | Actual IDs / observed result | Status |
-| --- | --- | --- | --- |
-| E01 | Normal progression | Not executed | Pending |
-| E02 | Failure and alert | Not executed | Pending |
-| E03 | Stall and recovery | Not executed | Pending |
-| E04 | Duplicate and older event | Not executed | Pending |
-| E05 | Malformed JSON | Not executed | Pending |
+### E2E-02 — Failed Execution
 
-Do not mark a scenario as passed until its upload, screen change and required supporting evidence have been verified. If a check fails, retain the evidence, document the discrepancy and rerun after the responsible component owner fixes it.
+**Objective:** Demonstrate failure identification and alert generation.
 
-## 7. Suggested presentation narration
+**Input:**
 
-> My contribution is the React dashboard for the Enterprise Test Operations and Monitoring Platform. It gives test engineers a centralized view of current executions, chronological event history, operational alerts and performance analytics. The frontend consumes four REST endpoints and automatically refreshes data with a configurable polling delay, while displaying the last successful refresh so users can recognize stale information.
->
-> Here we can inspect a failed execution, identify the failed step and reported error code, and link it to an active alert. A stalled execution is different: the station's last reported event may still be running, while the monitoring service identifies the missing update. The dashboard also distinguishes active and resolved incidents and displays backend-calculated analytics.
->
-> For resilience, the frontend handles empty responses and unavailable metrics. During a simulated API outage, it retains the last successfully received data and clearly displays an error rather than presenting stale data as fresh. Local verification passed all seven manual checks, six automated logic tests, and the production build.
+Upload a running event followed by a failed event for a separate new run. Include a supported failure code, such as MEM_TIMEOUT.
 
-For the final live presentation, follow Section 5 and describe each scenario's actual observed result. Until integration is complete, describe those scenarios as planned, not demonstrated. If live services fail during a presentation, disclose the failure and use local mock mode as a clearly labeled frontend demonstration rather than presenting fixtures as live data.
+**Expected result:**
+
+- The current run state changes to failed.
+- The failed step appears in the timeline.
+- The reported error code is visible.
+- Exactly one failure alert is generated for the incident.
+- Failure analytics reflect the corresponding error code.
+
+Compare analytics against the pre-test baseline.
+
+**Evidence to capture:**
+
+- e02_failed_run.png
+- e02_failure_alert.png
+
+**Status:** PENDING.
+
+### E2E-03 — Stalled Execution and Recovery
+
+**Objective:** Demonstrate missing-update detection and incident resolution.
+
+**Input:**
+
+1. Upload a running event for a new execution.
+2. Stop sending updates.
+3. Allow the monitoring service to detect a stall using its configured thresholds.
+4. Upload a fresh running update using a new event ID.
+
+Confirm the deployed stall timeout and consecutive check count with Person 2. The proposed specification uses a ten-minute timeout and two consecutive stale checks.
+
+**Expected result:**
+
+- Running changes to stalled.
+- A missing-update alert appears.
+- Subsequent stale checks do not create duplicate alerts.
+- The fresh update changes the state back to running.
+- The existing alert receives a resolution timestamp.
+- The same alert ID is retained.
+
+**Evidence to capture:**
+
+- e03_running.png
+- e03_stalled.png
+- e03_recovered.png
+
+**Status:** PENDING.
+
+### E2E-04 — Duplicate and Out-of-Order Events
+
+**Objective:** Demonstrate consistent history and current-state handling.
+
+**Input:**
+
+1. Select a completed execution.
+2. Record its history count, latest event ID and current state.
+3. Upload an identical copy of an existing event with the same event ID.
+4. Upload a distinct event with a new event ID and an older reported timestamp.
+
+**Expected result:**
+
+- The identical retry creates no additional history entry.
+- The retry does not change analytics.
+- The distinct older event appears in chronological order.
+- The current execution state remains unchanged.
+- The latest applicable event ID does not regress.
+
+**Evidence to capture:**
+
+- e04_before.png
+- e04_duplicate.png
+- e04_older_event.png
+
+**Status:** PENDING.
+
+### E2E-05 — Malformed JSON
+
+**Objective:** Demonstrate rejection of invalid station uploads.
+
+**Input:**
+
+1. Record the current valid execution state and history.
+2. Upload an intentionally malformed JSON file through the ingestion pipeline.
+3. Inspect the resulting dashboard state and ingestion logs.
+
+**Expected result:**
+
+- No accepted event is created.
+- The dashboard retains its last valid execution state.
+- Existing history remains unchanged.
+- Person 1 demonstrates the corresponding ingestion rejection.
+
+An invalid station upload does not necessarily make the REST API unavailable. An API outage warning is not expected solely because malformed JSON was uploaded.
+
+**Evidence to capture:**
+
+- e05_before.png
+- e05_after.png
+- e05_ingestion_rejection.png
+
+**Status:** PENDING.
+
+## 12. Integrated Evidence Record
+
+Store final AWS-connected demonstration evidence under:
+
+output/screenshots/live/
+
+For each scenario, record the actual upload identifiers, timestamps, observed results and supporting screenshots.
+
+| Scenario | Actual result | Status |
+| --- | --- | --- |
+| E2E-01 Normal execution | Not executed | Pending |
+| E2E-02 Failure and alert | Not executed | Pending |
+| E2E-03 Stall and recovery | Not executed | Pending |
+| E2E-04 Duplicate and older events | Not executed | Pending |
+| E2E-05 Malformed JSON | Not executed | Pending |
+
+Update test_results.md after executing these scenarios.
+
+Do not mark a scenario as passed until its expected behavior and supporting evidence have been verified.
+
+Review screenshots and terminal logs for personal information and credentials before publishing.
+
+## 13. Suggested Presentation Narration
+
+### Introduction
+
+My contribution to Project Cheesecake is the React dashboard for the Enterprise Test Operations and Monitoring Platform.
+
+The dashboard provides test engineers with a centralized interface for monitoring executions, investigating failures, inspecting event histories and reviewing alerts and operational analytics.
+
+### Dashboard Overview
+
+The dashboard retrieves information from four REST API endpoints and automatically refreshes its data with a configurable polling interval.
+
+The overview summarizes pass rate, average execution duration, average upload delay and active incidents.
+
+Engineers can search for individual executions and filter them by queued, running, passed, failed or stalled states.
+
+### Run History and Alerts
+
+Selecting an execution displays its chronological event history, reported progress, latest step and any recorded error codes.
+
+The alerts panel distinguishes active and resolved incidents and provides opening and resolution timestamps.
+
+The monitoring service calculates the current execution state, while the frontend presents the returned information.
+
+### Reliability
+
+The dashboard handles unavailable metrics, empty responses and API failures.
+
+If the backend becomes temporarily unavailable, the frontend preserves the last successfully retrieved information and displays a visible warning.
+
+When the backend becomes available again, polling resumes and the dashboard automatically recovers.
+
+### Integration and Testing
+
+The dashboard was successfully integrated with the FastAPI backend using local synthetic data.
+
+All four endpoints returned HTTP 200 OK. Local integration passed eight verification checks, including actual backend outage handling and automatic recovery.
+
+All six automated frontend tests passed, and the production build completed successfully.
+
+### Integrated Demonstration
+
+During the final demonstration, show the observed results of the five integrated scenarios described in Section 11.
+
+Describe AWS-connected behavior as verified only after the scenarios have actually been executed.
+
+## 14. Final Demonstration Checklist
+
+- [x] React dashboard implemented.
+- [x] Mock scenarios verified.
+- [x] Search and state filters verified.
+- [x] Alert filtering verified.
+- [x] Automated logic tests passed.
+- [x] Production build successful.
+- [x] Local FastAPI integration completed.
+- [x] Four API endpoints verified.
+- [x] Automatic polling verified.
+- [x] Actual API outage tested.
+- [x] Automatic recovery tested.
+- [x] Alert identifier wrapping implemented.
+- [x] Local integration screenshots collected.
+- [x] Final branch regression tests.
+- [x] Related Alerts wrapping visually confirmed.
+- [ ] AWS-connected API verified.
+- [ ] Backend record consistency verified.
+- [ ] Normal execution scenario verified.
+- [ ] Failure scenario verified.
+- [ ] Stall and recovery scenario verified.
+- [ ] Duplicate and older event scenario verified.
+- [ ] Malformed JSON scenario verified.
+- [ ] Final integrated screenshots collected.
+- [ ] Final demonstration recorded.
+
+## 15. Conclusion
+
+The TestOps dashboard has successfully completed independent frontend development, mock verification, automated testing, production compilation and local FastAPI integration.
+
+The remaining work consists of coordinated end-to-end testing against the AWS-connected platform.
+
+The local integration screenshots and testing report provide documented evidence of completed frontend and API connectivity verification.
