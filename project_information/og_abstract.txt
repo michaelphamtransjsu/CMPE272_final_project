@@ -1,0 +1,36 @@
+Abstract 
+The Enterprise Test Operations & Monitoring Platform is a proposed enterprise software 
+system designed to improve how test engineering teams monitor and manage active test 
+executions. In many testing environments, automated test systems regularly generate and 
+upload status files containing information about the current state of a test. These files may 
+indicate whether a test is queued, running, passed, failed, or stalled. The goal of this project is 
+to automatically receive, validate, parse, and store these status files so that engineers can view 
+the latest test information through one centralized dashboard.  
+The platform will use an event-driven architecture in which an uploaded status file triggers 
+automated processing. The system will extract important information such as test progress, 
+timestamps, current test steps, error codes, duration, and execution environment. Monitoring 
+rules will then evaluate the health of each test execution. For example, if a test reports a failure 
+or stops uploading new status information for an unusual amount of time, the platform can 
+classify the test as failed or possibly stalled and generate an alert for the engineering team.  
+A web-based dashboard will allow users to view active tests, recent updates, failures, and 
+historical results. The platform can also calculate useful metrics such as pass rate, average test 
+duration, upload delays, and recurring failure trends. Historical information can help engineers 
+better understand system performance and identify repeated problems.  
+The project will incorporate technologies and concepts covered throughout the course, including 
+AWS, serverless computing, REST APIs, Docker, ECS, databases, CI/CD, monitoring, 
+automation, and enterprise workflows. AWS S3 can be used for status-file uploads, AWS 
+Lambda for event-driven processing, and DynamoDB or PostgreSQL for storing test 
+information. React can be used for the dashboard, while Jenkins or GitHub Actions can support 
+continuous integration and deployment. An optional AI feature may also be added to summarize 
+failures, explain test trends, or assist engineers in reviewing historical test results.  
+Overall, the project aims to reduce manual test monitoring and provide engineers with a faster 
+and more organized way to detect, investigate, and understand test execution problems. 
+
+Project Requirements 
+The system will require a backend service for processing test status data, a database for storing 
+current and historical test results, and a web-based dashboard for displaying test activity. The 
+system should support synthetic status-file uploads, validate incoming data, detect duplicate or 
+invalid files, track different test execution states, and identify failed or stalled tests. It should also 
+provide REST APIs, historical reporting, monitoring, logging, and automated testing. The 
+proposed architecture includes AWS S3, Lambda, API Gateway, a database such as 
+DynamoDB or PostgreSQL, React, Docker, ECS, and CI/CD tools. 
