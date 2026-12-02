@@ -101,5 +101,6 @@ continue running.
 [dashboard](dashboard/README.md) code. `origin/person1-ingestion` contains Person 1's
 updated schema setup for the live `unit_id` key. The deploy command validates
 the deployed schema and uses Person 1's existing infrastructure.
-`origin/person4-final` has updated screenshots, integration notes, and alert
-text wrapping. The live API client and demo controls run from `main`.
+Person 4's `person4-final` update is in `origin/main` through PR #3. It includes
+alert text wrapping, updated screenshots, and the expanded
+[dashboard walkthrough](dashboard/output/demo_walkthrough.md).
