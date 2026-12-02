@@ -1,38 +1,239 @@
-# Backend API and analytics · Person 3
+# Person 3 — Backend REST API
 
-## Objective
+## Enterprise Test Operations & Monitoring Platform
 
-Give the dashboard one REST API for current test activity, event history, alerts, and aggregate metrics. Own the API service, deployment configuration for that service, and the shared CI workflow. Each teammate supplies their component's test command.
+This directory contains the backend REST API for the CMPE 272 Enterprise Test Operations & Monitoring Platform.
 
-## Input
+The API acts as the communication layer between the project's test-monitoring data and the React dashboard.
 
-Use `input/` for sample event history from Person 1 and current-run and alert records from Person 2. Start with RUN-1042 and the examples in [ingestion](../ingestion/README.md) and [monitoring](../monitoring/README.md). Seed a local store or use an in-memory repository while those services are under development.
+Person 1 provides accepted test-event data, Person 2 provides current-run and alert data, and this API exposes that information to Person 4's dashboard through REST endpoints.
 
-## Output and handoff
+---
 
-Keep example response bodies in `output/` for Person 4. The following routes and response fields are the proposed interface.
+## Architecture
 
-| Route | Successful response | Dashboard use |
-|---|---|---|
-| `GET /runs` | Object with a `runs` array of current-run records | One row per execution |
-| `GET /runs/{run_id}/history` | Object with an `events` array ordered by report time | Run timeline, including step and error code |
-| `GET /alerts` | Object with an `alerts` array including resolution times | Active and resolved alerts |
-| `GET /metrics` | Object with the four fields shown below | Analytics panel |
+```text
+Person 1 — Ingestion
+        |
+        | test_events
+        v
+Person 2 — Monitoring
+        |
+        | current_runs + alerts
+        v
+Person 3 — FastAPI REST API
+        |
+        | HTTP / JSON
+        v
+Person 4 — React Dashboard
 
-For a single running update received three seconds after it was reported, with no completed runs or failures, return:
+The API currently supports two data-source modes:
+Local JSON files
+       |
+       v
+   database.py
+       |
+       v
+    FastAPI
 
-```json
+or
+
+AWS DynamoDB
+       |
+       v
+   database.py
+       |
+       v
+    FastAPI
+
+Local mode allows the API and dashboard to be developed and tested without requiring AWS access.
+Technology Stack
+- Python
+- FastAPI
+- Uvicorn
+- boto3
+- AWS DynamoDB
+- Pytest
+- HTTPX
+- REST / JSON
+API Endpoints
+GET /runs
+Returns the current state of all test runs.
+
+Example:
 {
-  "pass_rate_pct": null,
-  "average_duration_seconds": null,
-  "average_upload_delay_seconds": 3,
-  "failure_counts_by_code": {}
+  "runs": [
+    {
+      "unit_id": "CT-007",
+      "run_id": "RUN-1042",
+      "state": "failed",
+      "step": "memory_check",
+      "last_reported_at": "2026-11-28T18:03:00Z",
+      "last_received_at": "2026-11-28T18:03:03Z",
+      "last_event_id": "EVT-003"
+    }
+  ]
 }
-```
 
-## Build and verify independently
+GET /runs/{run_id}/history
+Returns all accepted events belonging to a specific test run.
 
-- Calculate pass rate as passed runs divided by passed plus failed runs, multiplied by 100. For completed runs with a running event, measure duration from the first running report to the terminal report. Return `null` for an average or rate with no eligible observations.
-- Average upload delay across distinct accepted events using receipt time minus report time. For failure trends, count distinct failed runs per reported failure code.
-- Test empty lists, unknown run IDs (404), delayed events, and a dataset with one passed and one failed run (50% pass rate). Verify an upload retry leaves all metrics unchanged.
-- Give Person 4 a sample response for each route before database integration. Publish the base URL and test command when the service is runnable.
+Events are sorted chronologically using reported_at.
+
+Example request:
+GET /runs/RUN-1044/history
+
+An unknown run returns:
+404 Not Found
+
+GET /alerts
+Returns monitoring alerts generated for test runs.
+
+Example:
+{
+  "alerts": [
+    {
+      "alert_id": "ALT-example",
+      "run_id": "RUN-1042",
+      "reason": "test_failed",
+      "opened_at": "2026-11-28T18:03:03Z",
+      "resolved_at": null,
+      "step": "memory_check",
+      "error_code": "MEMORY_CHECK_FAILED"
+    }
+  ]
+}
+
+GET /metrics
+Calculates dashboard analytics from test-event history.
+
+Returned metrics include:
+- Pass rate
+- Average test duration
+- Average upload delay
+- Failure counts by error code
+Example:
+{
+  "pass_rate_pct": 40.0,
+  "average_duration_seconds": 740.4,
+  "average_upload_delay_seconds": 3.0,
+  "failure_counts_by_code": {
+    "CHECKSUM_MISMATCH": 1,
+    "POWER_FAULT": 2
+  }
+}
+
+Pass rate considers completed runs only.
+
+Average test duration is calculated from the first running event to the final passed or failed event.
+
+Upload delay is calculated as:
+received_at - reported_at
+
+Failure counts represent distinct failed runs grouped by their final error code.
+Project Structure
+api/
+├── main.py
+├── database.py
+├── metrics.py
+├── requirements.txt
+├── README.md
+│
+├── output/
+│   ├── runs.json
+│   ├── alerts.json
+│   ├── history.json
+│   └── metrics.json
+│
+└── tests/
+    └── test_api.py
+
+main.py
+Defines the FastAPI application and REST endpoints.
+database.py
+Handles data access.
+
+It supports:
+- Local JSON data
+- AWS DynamoDB
+metrics.py
+Calculates dashboard analytics including pass rate, duration, upload delay, and recurring failure counts.
+output/
+Contains example responses from each API endpoint for frontend development and testing.
+tests/
+Contains automated API tests.
+Local Setup
+Create and activate a Python virtual environment:
+python3 -m venv .venv
+source .venv/bin/activate
+
+Install dependencies:
+pip install -r requirements.txt
+
+Start the API:
+uvicorn main:app --reload
+
+The API will run at:
+http://127.0.0.1:8000
+
+Interactive Swagger documentation is available at:
+http://127.0.0.1:8000/docs
+
+Data Source Configuration
+The API uses local JSON data by default.
+DATA_SOURCE=local
+
+Local data comes from:
+monitoring/output/current_runs.json
+monitoring/output/alerts.json
+ingestion/output/accepted_events_sample.json
+
+To use AWS DynamoDB:
+DATA_SOURCE=aws uvicorn main:app --reload
+
+The default AWS configuration is:
+Region: us-west-1
+
+Tables:
+current_runs
+alerts
+test_events
+
+AWS credentials are intentionally not stored in the repository.
+Dashboard Integration
+Person 4's React dashboard can connect to this API by setting:
+VITE_API_BASE_URL=http://127.0.0.1:8000
+
+The dashboard then requests:
+GET /runs
+GET /alerts
+GET /metrics
+GET /runs/{run_id}/history
+
+CORS support is enabled in FastAPI so the local React development server can communicate with the API.
+
+Local integration was verified using the dashboard's LIVE API mode.
+Automated Tests
+Run:
+pytest -v
+
+The automated test suite verifies:
+- API health endpoint
+- Run retrieval
+- Alert retrieval
+- Existing run history
+- Chronological event ordering
+- 404 response for unknown runs
+- Metrics calculations
+Current result:
+7 passed
+
+Example API Responses
+Example responses are available in:
+api/output/
+
+These files allow frontend development and API-contract verification without requiring the backend server to be running.
+Security
+AWS credentials, access keys, passwords, and .env files must not be committed to GitHub.
+
+The API reads AWS authentication through the standard AWS credential environment when DynamoDB mode is enabled.

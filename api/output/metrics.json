@@ -1,0 +1,9 @@
+{
+    "pass_rate_pct": 40.0,
+    "average_duration_seconds": 740.4,
+    "average_upload_delay_seconds": 3.0,
+    "failure_counts_by_code": {
+        "CHECKSUM_MISMATCH": 1,
+        "POWER_FAULT": 2
+    }
+}
