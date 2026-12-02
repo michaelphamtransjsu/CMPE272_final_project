@@ -28,6 +28,8 @@ class LocalMonitor:
 
     def apply(self, record: dict) -> None:
         event = AcceptedEvent.from_record(record)
+        if event is None:
+            return
         current = self.runs.get((event.unit_id, event.run_id))
         self._save(apply_event(current, event))
 

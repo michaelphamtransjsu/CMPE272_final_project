@@ -10,11 +10,13 @@ from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 
 from .rules import (
     DEFAULT_TIMEOUT_SECONDS,
+    IGNORED_UNIT_ID,
     AcceptedEvent,
     Change,
     Run,
     apply_event,
     check_stale,
+    run_key_for,
     timeout_from_seconds,
 )
 
@@ -40,6 +42,8 @@ class DynamoMonitor:
 
     def apply(self, record: dict) -> bool:
         event = AcceptedEvent.from_record(record)
+        if event is None:
+            return False
         current = self._read_run(event.unit_id, event.run_id)
         return self._update(current, lambda run: apply_event(run, event))
 
@@ -50,9 +54,9 @@ class DynamoMonitor:
         pages = self.client.get_paginator("scan").paginate(
             TableName=self.current_runs_table,
             ConsistentRead=True,
-            FilterExpression="#state = :running",
+            FilterExpression="#state = :running AND unit_id <> :ignored",
             ExpressionAttributeNames={"#state": "state"},
-            ExpressionAttributeValues=_encode({":running": "running"}),
+            ExpressionAttributeValues=_encode({":running": "running", ":ignored": IGNORED_UNIT_ID}),
         )
         stalled = 0
         for page in pages:
@@ -106,9 +110,10 @@ class DynamoMonitor:
                 {":state": previous.state, ":event_id": previous.last_event_id}
             )
         actions = [{"Put": put_run}]
+        run_key = run_key_for(change.run.unit_id, change.run.run_id)
 
         if change.opened_alert is not None:
-            alert = {**change.opened_alert, "unit_id": change.run.unit_id}
+            alert = {**change.opened_alert, "unit_id": change.run.unit_id, "run_key": run_key}
             actions.append(
                 {
                     "Put": {
@@ -125,12 +130,19 @@ class DynamoMonitor:
                     "Update": {
                         "TableName": self.alerts_table,
                         "Key": _encode({"alert_id": resolution.alert_id}),
-                        "UpdateExpression": "SET resolved_at = :resolved_at",
+                        "UpdateExpression": (
+                            "SET resolved_at = :resolved_at, "
+                            "run_key = if_not_exists(run_key, :run_key)"
+                        ),
                         "ConditionExpression": (
                             "attribute_exists(alert_id) AND resolved_at = :unresolved"
                         ),
                         "ExpressionAttributeValues": _encode(
-                            {":resolved_at": resolution.resolved_at, ":unresolved": None}
+                            {
+                                ":resolved_at": resolution.resolved_at,
+                                ":unresolved": None,
+                                ":run_key": run_key,
+                            }
                         ),
                     }
                 }

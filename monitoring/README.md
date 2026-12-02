@@ -6,28 +6,30 @@ Determine the current state of each test run and generate actionable failure and
 
 ## Input
 
-An accepted event from Person 1 preserves the station fields and adds `received_at`, the time the platform first received the upload. The demo starts with the documented example below. [Ingestion README](../ingestion/README.md)
+An accepted event from Person 1 includes `unit_sn`, `run_id`, and `run_key` in the form `unit_sn#run_id`. Ingestion adds `received_at` when it first receives the upload. [Ingestion README](../ingestion/README.md)
 
 ```json
 {
   "event_id": "EVT-002",
   "run_id": "RUN-1042",
-  "unit_id": "CT-007",
+  "unit_sn": "CT-007",
   "environment": "lab-a",
   "reported_at": "2026-11-28T18:02:00Z",
   "reported_status": "running",
   "step": "memory_check",
   "progress_pct": 40,
   "error_code": null,
-  "received_at": "2026-11-28T18:02:03Z"
+  "received_at": "2026-11-28T18:02:03Z",
+  "run_key": "CT-007#RUN-1042"
 }
 ```
 
-Monitoring uses the README's `unit_id` field. It accepts `unit_sn` as an input alias and requires matching values if both fields are present. Ingestion owns the accepted event history, including delayed reports.
+Monitoring uses that serial as `unit_id` in its run records. Replay also accepts `unit_id` from existing fixtures. If both fields are present, they must agree. Ingestion owns the accepted event history, including delayed reports.
 
 ## Monitoring rules
 
 - Each `(unit_id, run_id)` identifies one attempt. A `passed` or `failed` report ends that attempt. A retest gets a new `run_id`.
+- Event processing and stale checks skip CT-099.
 - While an attempt is open, reports advance it by `reported_at` as a UTC instant, with the lexicographically larger `event_id` winning a tie. The latest applicable event supplies the stored step and `last_received_at`.
 - A failure opens one `test_failed` alert at the receipt time and carries the reported step and error code. The failure alert belongs to the failed attempt.
 - A clock check opens one `missing_update` alert when a running attempt has been silent for at least the timeout. Repeated checks reuse the alert and its original `opened_at`. A fresh report resolves it at the later of its receipt time and the alert's opening time, which accounts for a scheduler invocation racing the stream. A new silence interval can open a new alert.
@@ -66,15 +68,15 @@ Running `python3 -B -m unittest discover -s monitoring/tests -v` without Moto ru
 
 ## AWS deployment
 
-Confirm the String keys with the team before wiring the triggers. The ingestion README defines logical uniqueness by `event_id`. The deployed ingestion key and both monitoring table schemas still need confirmation.
+The deployed tables in `us-west-1` use the following String keys. Person 1's latest AWS config identifies the `current_runs` partition key as `unit_id`. [Deployed config](https://github.com/michaelphamtransjsu/CMPE272_final_project/blob/4c3582a/ingestion/aws_config.json#L7-L21)
 
 | Table | Partition key | Sort key |
 | --- | --- | --- |
-| Person 1's accepted events | `event_id` (documented logical key) | Confirm with Person 1 |
+| `test_events` | `run_key` | `event_id` |
 | `current_runs` | `unit_id` | `run_id` |
 | `alerts` | `alert_id` | None |
 
-The current-run table stores `stall_opened_at` while an attempt is stalled so a concurrent stream update can resolve its alert. AWS alert items also store `unit_id` to support joins when units share a run ID. Use the handoff fields above for the API responses.
+The current-run table stores `stall_opened_at` while an attempt is stalled so that a concurrent stream update can resolve its alert. DynamoDB alert items store `unit_id` and `run_key`. The `run_index` GSI uses `(run_key, opened_at)`. Resolution keeps the original `opened_at` and adds `run_key` if an older alert lacks it. Use the handoff fields above for the local API responses.
 
 1. Build a zip with `monitoring/` at the archive root. Use it for two Python 3.12 Lambda functions. The runtime provides Boto3. [AWS Python deployment packaging](https://docs.aws.amazon.com/lambda/latest/dg/python-package.html)
 
@@ -91,4 +93,4 @@ The current-run table stores `stall_opened_at` while an attempt is stalled so a 
 2. Set the stream function handler to `monitoring.aws.stream_handler`. Map Person 1's stream with a new image view (`NEW_IMAGE` or `NEW_AND_OLD_IMAGES`) and enable `ReportBatchItemFailures`. The handler reads accepted-event fields directly from the `INSERT` record's `NewImage`. [DynamoDB partial batch responses](https://docs.aws.amazon.com/lambda/latest/dg/services-ddb-batchfailurereporting.html)
 3. Set the scheduled function handler to `monitoring.aws.stale_handler`. Invoke it through EventBridge Scheduler, for example with `rate(1 minute)`, and give the scheduler role permission to invoke the function. [AWS Lambda scheduling](https://docs.aws.amazon.com/lambda/latest/dg/with-eventbridge-scheduler.html)
 4. Set `CURRENT_RUNS_TABLE` and `ALERTS_TABLE` if the tables use different names, and `STALE_TIMEOUT_SECONDS` on the scheduled function if changing the timeout. Give both functions CloudWatch Logs, `dynamodb:GetItem` and `dynamodb:PutItem` on current runs, and `dynamodb:PutItem` on alerts. Give the stream role stream read permissions and `dynamodb:UpdateItem` on alerts. Give the scheduled role `dynamodb:Scan` on current runs. Keep both tables in the same account and Region for transactions. [DynamoDB transaction permissions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis-iam.html)
-5. In AWS, verify the accepted event image and permissions, exercise a stream retry, and let the live schedule open and then resolve a missing-update alert after a new upload. The local suite covers DynamoDB item writes, partial batch responses, paginated stale checks, and both orders of a scheduler/stream write race in Moto.
+5. In AWS, verify the accepted event image and permissions, exercise a stream retry, and let the live schedule open and then resolve a missing-update alert after a new upload. The Moto suite exercises `NEW_IMAGE` deliveries, `run_index` queries, partial batch responses, paginated stale checks, and both orders of a scheduler/stream write race.

@@ -7,6 +7,7 @@ from hashlib import sha256
 from typing import NotRequired, TypedDict
 
 DEFAULT_TIMEOUT_SECONDS = 600
+IGNORED_UNIT_ID = "CT-099"
 STATION_STATES = {"queued", "running", "passed", "failed"}
 TERMINAL_STATES = {"passed", "failed"}
 
@@ -31,6 +32,10 @@ def timeout_from_seconds(value: str | int) -> timedelta:
     return timedelta(seconds=seconds)
 
 
+def run_key_for(unit_id: str, run_id: str) -> str:
+    return f"{unit_id}#{run_id}"
+
+
 @dataclass(frozen=True)
 class AcceptedEvent:
     unit_id: str
@@ -43,17 +48,24 @@ class AcceptedEvent:
     error_code: str | None
 
     @classmethod
-    def from_record(cls, record: dict) -> "AcceptedEvent":
-        unit_id = record.get("unit_id", record.get("unit_sn"))
+    def from_record(cls, record: dict) -> "AcceptedEvent | None":
+        unit_id = record.get("unit_sn", record.get("unit_id"))
+        if unit_id == IGNORED_UNIT_ID:
+            return None
+
+        run_id = record.get("run_id")
+        event_id = record.get("event_id")
         for field, value in (
             ("unit_id", unit_id),
-            ("run_id", record.get("run_id")),
-            ("event_id", record.get("event_id")),
+            ("run_id", run_id),
+            ("event_id", event_id),
         ):
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{field} must be a nonempty string")
-        if "unit_sn" in record and record["unit_sn"] != unit_id:
+        if "unit_id" in record and record["unit_id"] != unit_id:
             raise ValueError("unit_sn and unit_id must agree when both are present")
+        if "run_key" in record and record["run_key"] != run_key_for(unit_id, run_id):
+            raise ValueError("run_key must match the unit serial and run_id")
 
         status = record["reported_status"]
         if not isinstance(status, str) or status not in STATION_STATES:
@@ -67,8 +79,8 @@ class AcceptedEvent:
         parse_timestamp(record["received_at"])
         return cls(
             unit_id=unit_id,
-            run_id=record["run_id"],
-            event_id=record["event_id"],
+            run_id=run_id,
+            event_id=event_id,
             reported_status=status,
             step=step,
             reported_at=record["reported_at"],
@@ -168,7 +180,7 @@ def apply_event(current: Run | None, event: AcceptedEvent) -> Change | None:
 def check_stale(
     current: Run | None, now: datetime, timeout: timedelta
 ) -> Change | None:
-    if current is None or current.state != "running":
+    if current is None or current.state != "running" or current.unit_id == IGNORED_UNIT_ID:
         return None
     if now - parse_timestamp(current.last_received_at) < timeout:
         return None

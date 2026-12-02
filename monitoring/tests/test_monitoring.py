@@ -7,9 +7,10 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from monitoring.__main__ import MONITORING_DIR, LocalMonitor, replay
-from monitoring.rules import parse_timestamp
+from monitoring.rules import Run, parse_timestamp
 
 try:
+    import boto3
     from moto import mock_aws
 
     from monitoring import aws
@@ -172,7 +173,7 @@ class MonitoringTests(unittest.TestCase):
         self.assertFalse(self.monitor.alerts)
 
     def test_unit_sn_is_an_input_alias(self):
-        report = station_event(unit_sn="CT-007")
+        report = station_event(unit_sn="CT-007", run_key="CT-007#RUN-1042")
         del report["unit_id"]
         self.monitor.apply(report)
         current = self.monitor.runs[self.key].public_record()
@@ -180,6 +181,11 @@ class MonitoringTests(unittest.TestCase):
         self.assertNotIn("unit_sn", current)
         with self.assertRaises(ValueError):
             self.monitor.apply(station_event(unit_sn="CT-999"))
+
+    def test_replay_ignores_ct_099(self):
+        self.monitor.apply(station_event(unit_id="CT-099", reported_status="failed"))
+        self.assertFalse(self.monitor.runs)
+        self.assertFalse(self.monitor.alerts)
 
     def test_demo_writes_both_snapshots_with_documented_fields(self):
         fixture = MONITORING_DIR / "input/demo_events.json"
@@ -218,32 +224,56 @@ class DynamoMonitoringTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(mock_aws())
         self.enterContext(patch.dict(os.environ, {
-            "AWS_DEFAULT_REGION": "us-west-2",
+            "AWS_DEFAULT_REGION": "us-west-1",
             "CURRENT_RUNS_TABLE": "monitoring_runs_test",
             "ALERTS_TABLE": "monitoring_alerts_test",
             "STALE_TIMEOUT_SECONDS": "600",
         }))
         self.monitor = aws._configured_monitor()
         self.client = self.monitor.client
-        for table, keys in (
-            (self.monitor.current_runs_table, ("unit_id", "run_id")),
-            (self.monitor.alerts_table, ("alert_id",)),
-        ):
-            self.client.create_table(
-                TableName=table,
-                KeySchema=[
-                    {"AttributeName": key, "KeyType": role}
-                    for key, role in zip(keys, ("HASH", "RANGE"))
+        self.client.create_table(
+            TableName=self.monitor.current_runs_table,
+            KeySchema=[
+                {"AttributeName": "unit_id", "KeyType": "HASH"},
+                {"AttributeName": "run_id", "KeyType": "RANGE"},
+            ],
+            AttributeDefinitions=[
+                {"AttributeName": name, "AttributeType": "S"} for name in ("unit_id", "run_id")
+            ],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        self.client.create_table(
+            TableName=self.monitor.alerts_table,
+            KeySchema=[{"AttributeName": "alert_id", "KeyType": "HASH"}],
+            AttributeDefinitions=[
+                {"AttributeName": name, "AttributeType": "S"}
+                for name in ("alert_id", "run_key", "opened_at")
+            ],
+            GlobalSecondaryIndexes=[{
+                "IndexName": "run_index",
+                "KeySchema": [
+                    {"AttributeName": "run_key", "KeyType": "HASH"},
+                    {"AttributeName": "opened_at", "KeyType": "RANGE"},
                 ],
-                AttributeDefinitions=[{"AttributeName": key, "AttributeType": "S"} for key in keys],
-                BillingMode="PAY_PER_REQUEST",
-            )
+                "Projection": {"ProjectionType": "ALL"},
+            }],
+            BillingMode="PAY_PER_REQUEST",
+        )
 
     def alerts(self):
         return [
             aws._decode(item)
             for item in self.client.scan(TableName=self.monitor.alerts_table)["Items"]
         ]
+
+    def indexed_alerts(self, run_key):
+        response = self.client.query(
+            TableName=self.monitor.alerts_table,
+            IndexName="run_index",
+            KeyConditionExpression="run_key = :run_key",
+            ExpressionAttributeValues={":run_key": {"S": run_key}},
+        )
+        return [aws._decode(item) for item in response["Items"]]
 
     def test_stream_checkpoints_failed_record_and_replays_safely(self):
         def insert(sequence, report):
@@ -269,9 +299,102 @@ class DynamoMonitoringTests(unittest.TestCase):
         self.assertEqual(self.monitor._read_run("CT-007", "RUN-1042").state, "failed")
         self.assertEqual(self.monitor._read_run("CT-008", "RUN-1042").state, "running")
         self.assertEqual(self.monitor._read_run("CT-009", "RUN-1042").state, "running")
-        alert, = self.alerts()
+        alert, = self.indexed_alerts("CT-007#RUN-1042")
         self.assertEqual(alert["unit_id"], "CT-007")
         self.assertEqual(alert["error_code"], "MEMORY_CHECK_FAILED")
+        self.assertEqual(alert["opened_at"], failed["received_at"])
+
+    def test_ingestion_stream_stall_stays_indexed_after_recovery(self):
+        table = self.client.create_table(
+            TableName="test_events",
+            KeySchema=[
+                {"AttributeName": "run_key", "KeyType": "HASH"},
+                {"AttributeName": "event_id", "KeyType": "RANGE"},
+            ],
+            AttributeDefinitions=[
+                {"AttributeName": name, "AttributeType": "S"}
+                for name in ("run_key", "event_id", "reported_at")
+            ],
+            LocalSecondaryIndexes=[{
+                "IndexName": "reported_at_index",
+                "KeySchema": [
+                    {"AttributeName": "run_key", "KeyType": "HASH"},
+                    {"AttributeName": "reported_at", "KeyType": "RANGE"},
+                ],
+                "Projection": {"ProjectionType": "ALL"},
+            }],
+            StreamSpecification={"StreamEnabled": True, "StreamViewType": "NEW_IMAGE"},
+            BillingMode="PAY_PER_REQUEST",
+        )
+        stream_arn = table["TableDescription"]["LatestStreamArn"]
+        streams = boto3.client("dynamodbstreams")
+        shard, = streams.describe_stream(StreamArn=stream_arn)["StreamDescription"]["Shards"]
+        iterator = streams.get_shard_iterator(
+            StreamArn=stream_arn, ShardId=shard["ShardId"], ShardIteratorType="TRIM_HORIZON",
+        )["ShardIterator"]
+        events = boto3.resource("dynamodb").Table("test_events")
+
+        def deliver(report, shard_iterator):
+            events.put_item(Item=report)
+            page = streams.get_records(ShardIterator=shard_iterator)
+            self.assertEqual(len(page["Records"]), 1)
+            self.assertEqual(aws.stream_handler({"Records": page["Records"]}, None), {"batchItemFailures": []})
+            return page["NextShardIterator"]
+
+        run_key = "CT-007#RUN-1042"
+        report = station_event(unit_sn="CT-007", run_key=run_key)
+        del report["unit_id"]
+        iterator = deliver(report, iterator)
+        self.assertEqual(self.monitor._read_run("CT-007", "RUN-1042").state, "running")
+
+        with patch.object(aws, "datetime") as clock:
+            clock.now.return_value = utc("18:12:03")
+            self.assertEqual(aws.stale_handler({}, None), {"stalled": 1})
+        alert, = self.indexed_alerts(run_key)
+        self.assertEqual(alert["reason"], "missing_update")
+        self.assertEqual(alert["opened_at"], "2026-11-28T18:12:03Z")
+        self.assertIsNone(alert["resolved_at"])
+
+        fresh = dict(report, event_id="EVT-003", reported_at="2026-11-28T18:13:00Z",
+                     received_at="2026-11-28T18:13:03Z")
+        deliver(fresh, iterator)
+        self.assertEqual(self.monitor._read_run("CT-007", "RUN-1042").state, "running")
+        self.assertEqual(self.indexed_alerts(run_key), [dict(alert, resolved_at=fresh["received_at"])])
+
+    def test_resolution_indexes_a_stall_written_before_run_key(self):
+        self.monitor.apply(station_event())
+        self.monitor.check(utc("18:12:03"), TIMEOUT)
+        opened, = self.alerts()
+        self.client.update_item(
+            TableName=self.monitor.alerts_table,
+            Key={"alert_id": {"S": opened["alert_id"]}},
+            UpdateExpression="REMOVE run_key",
+        )
+        self.assertEqual(self.indexed_alerts("CT-007#RUN-1042"), [])
+        fresh = station_event(event_id="EVT-003", reported_at="2026-11-28T18:13:00Z",
+                              received_at="2026-11-28T18:13:03Z")
+        self.monitor.apply(fresh)
+        self.assertEqual(
+            self.indexed_alerts("CT-007#RUN-1042"), [dict(opened, resolved_at=fresh["received_at"])],
+        )
+
+    def test_stream_adapter_and_scheduler_ignore_ct_099(self):
+        report = station_event(unit_sn="CT-099", run_key="CT-099#RUN-1042")
+        del report["unit_id"]
+        self.assertFalse(self.monitor.apply(report))
+        self.assertIsNone(self.monitor._read_run("CT-099", "RUN-1042"))
+
+        existing = Run(
+            unit_id="CT-099", run_id=report["run_id"], state="running", step=report["step"],
+            last_reported_at=report["reported_at"], last_received_at=report["received_at"],
+            last_event_id=report["event_id"],
+        )
+        self.client.put_item(TableName=self.monitor.current_runs_table, Item=aws._encode(existing.public_record()))
+        with patch.object(aws, "datetime") as clock:
+            clock.now.return_value = utc("20:00:00")
+            self.assertEqual(aws.stale_handler({}, None), {"stalled": 0})
+        self.assertEqual(self.monitor._read_run("CT-099", "RUN-1042"), existing)
+        self.assertFalse(self.alerts())
 
     def test_scheduled_handler_keeps_first_open_time_across_scan_pages(self):
         self.monitor.apply(station_event())
