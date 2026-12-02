@@ -104,3 +104,7 @@ the deployed schema and uses Person 1's existing infrastructure.
 Person 4's `person4-final` update is in `origin/main` through PR #3. It includes
 alert text wrapping, updated screenshots, and the expanded
 [dashboard walkthrough](dashboard/output/demo_walkthrough.md).
+
+## Final Demo Video
+
+[Watch the Project Cheesecake End-to-End Demonstration](https://youtu.be/QTCcUyN4e0k)
