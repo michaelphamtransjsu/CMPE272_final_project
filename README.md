@@ -1,5 +1,7 @@
 # CMPE 272 Enterprise Test Operations & Monitoring Platform
 
+[Final project report (Word)](project_information/CMPE272_Final_Report.docx)
+
 ## Deploy the platform
 
 AWS hosts the ingestion Lambda, DynamoDB tables, monitoring Lambdas, and the
